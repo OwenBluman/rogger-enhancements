@@ -1,0 +1,105 @@
+# Deploying Rogger Enhancements
+
+The project has two parts:
+- **Backend** (`backend/`): Python FastAPI, hosted free on **Vercel**, with a free **Neon** Postgres database.
+- **Extension** (repo root): shared with teammates as a zip they load unpacked.
+
+Extension ID (fixed by the manifest `key`): **`ppjdnbfjhanfhfgldabmamnnccnonppg`**.
+Keep `key.pem` safe and private. It controls that ID. It's git-ignored; back it up somewhere private.
+
+---
+
+## 1. Database: Neon (free)
+
+1. Sign up at https://neon.tech and create a project (region near you, Postgres 16).
+2. Open **Connect** and copy the **pooled** connection string (its host contains `-pooler`). It looks like
+   `postgresql://user:pass@ep-xxx-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require`.
+3. Create the tables, from `backend/`:
+   ```sh
+   DATABASE_URL='<pooled connection string>' .venv/bin/python -m app.db migrate
+   ```
+   It should print `migrations applied`.
+
+## 2. Backend: Vercel (free Hobby plan)
+
+1. Sign up at https://vercel.com.
+2. From `backend/`, link and deploy:
+   ```sh
+   cd backend
+   npx vercel link          # create a new project, e.g. "rogger-strava"
+   npx vercel --prod        # first deploy; note the URL, e.g. https://rogger-strava.vercel.app
+   ```
+3. In the Vercel dashboard, go to **Project → Settings → Environment Variables** and add these (Production):
+
+   | Name | Value |
+   |---|---|
+   | `STRAVA_CLIENT_ID` | from https://www.strava.com/settings/api |
+   | `STRAVA_CLIENT_SECRET` | from the same page (never put this in the extension) |
+   | `SESSION_SECRET` | output of `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` |
+   | `DATABASE_URL` | the Neon pooled connection string |
+   | `ALLOWED_EXTENSION_IDS` | `ppjdnbfjhanfhfgldabmamnnccnonppg` |
+   | `PUBLIC_BASE_URL` | your Vercel URL, e.g. `https://rogger-strava.vercel.app` (no trailing slash) |
+
+4. Redeploy so the variables take effect: `npx vercel --prod`.
+5. Check: `curl https://<your-app>.vercel.app/health` should return `{"ok":true}`.
+
+## 3. Strava app settings
+
+At https://www.strava.com/settings/api, set **Authorization Callback Domain** to your Vercel domain, e.g. `rogger-strava.vercel.app` (domain only, no `https://`).
+
+- **Athlete capacity:** currently 10. Each teammate who connects Strava uses one slot. Viewers who only look at maps don't. To go past 10, submit Strava's developer program form.
+
+## 4. Package the extension for teammates
+
+```sh
+BACKEND_URL=https://<your-app>.vercel.app scripts/package.sh
+# -> dist/rogger-enhancements-<version>.zip
+```
+
+The zip points at the production backend and never includes `key.pem`, tests, the backend or docs.
+
+**Teammates install it like this:**
+1. Unzip it somewhere permanent. Chrome loads the extension from that folder, so don't delete it.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the `rogger-enhancements` folder.
+4. Open https://rogger.co/workouts/new and click **Connect Strava** in the bar above the log box.
+
+**To update:** build a new zip, have teammates replace the folder's contents, then click the reload icon on the extension card. Keep the backend URL stable so older installs keep working.
+
+## 5. Manual end-to-end check (on the real site)
+
+- [ ] On `rogger.co/workouts/new`, the Strava bar appears above the log box with **Connect Strava**.
+- [ ] **Connect Strava** opens Strava's consent page. After authorizing, the bar shows **Add latest run** and your last runs.
+- [ ] **Add latest run** fills in the title (if empty), date, hh/mm/ss, inserts `+X.XXmi` (rogger shows distance and pace) and adds the Strava link as the last line. A preview panel appears below.
+- [ ] Save. The saved workout page shows the panel: map, stats, elevation chart, splits.
+- [ ] Open that workout as a **different rogger account** with the extension. The panel shows there too, without connecting Strava.
+- [ ] Spell check still works and doesn't underline the Strava link.
+- [ ] Stop the backend (or use a wrong `BACKEND_URL` build). The bar says the log will still save, and saving works.
+
+## 6. Local development
+
+```sh
+brew services start postgresql@16 && createdb rogger_dev
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+export DATABASE_URL=postgresql:///rogger_dev STRAVA_CLIENT_ID=... STRAVA_CLIENT_SECRET=... \
+       SESSION_SECRET=dev ALLOWED_EXTENSION_IDS=ppjdnbfjhanfhfgldabmamnnccnonppg PUBLIC_BASE_URL=http://localhost:8000
+.venv/bin/python -m app.db migrate
+.venv/bin/uvicorn app.main:app --reload --port 8000
+```
+
+- `config.js` points at `http://localhost:8000` by default. Load the repo folder unpacked in Chrome.
+- Strava always allows `localhost` as a callback during development.
+
+**Tests:**
+```sh
+createdb rogger_test                       # once
+backend/.venv/bin/pytest -q backend        # backend: 41 tests
+node tests/e2e/run.mjs                     # extension: 26 browser/unit tests
+```
+
+## 7. Later: unlisted Chrome Web Store listing
+
+1. Pay the one-time $5 Chrome Web Store developer fee and create an item. Choose visibility **Unlisted**.
+2. Build the zip with `scripts/package.sh` and **remove the `"key"` field** from the zipped `manifest.json` (the store manages its own key).
+3. The store assigns a new extension ID. Add it to `ALLOWED_EXTENSION_IDS` (comma-separated, keeping the old ID) and redeploy, so zip users and store users both work during the switch.

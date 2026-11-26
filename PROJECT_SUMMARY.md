@@ -1,5 +1,7 @@
 # Rogger Enhancements: Resume Project Summary
 
+> **Update (2026-11-26):** implemented on branch `strava-integration`. Storage is **PostgreSQL** (Neon), not SQLite. Tests: 41 backend (pytest) and 26 extension (browser/unit). Your first resume bullet should say "PostgreSQL caching".
+
 **For:** the agent tailoring the user's resume to Strava's *Software Engineering Intern, AI/ML Data Products* (Summer 2027). **Application deadline:** Nov 27, 2026, 5:00 PM PST.
 
 **Framing:** the user will finish everything below before submitting, so it is written as completed work. If any piece is not finished at submission time, adjust or remove the related bullet.
@@ -23,9 +25,9 @@ Architecture:
   - decodes Strava's encoded polylines into **GeoJSON**;
   - simplifies routes with **Ramer–Douglas–Peucker**, cutting thousands of GPS points to a few hundred while keeping the shape, for fast map rendering.
 - **Derived metrics with pandas:** per-mile splits and pace, an elevation profile (distance vs altitude), elevation gain, and unit conversion (metric → imperial).
-- **Caching in SQLite:** each activity and stream is fetched once. This keeps the backend within Strava's API rate limits and makes repeat views instant.
+- **Caching in PostgreSQL:** each activity and stream is fetched once. This keeps the backend within Strava's API rate limits and makes repeat views instant. Plain SQL with numbered migrations, no ORM.
 - **REST API (FastAPI)** with clear JSON contracts. One example is `GET /activities?date=YYYY-MM-DD`, which returns route GeoJSON, splits, elevation profile and summary stats.
-- Deployed over HTTPS (free-tier cloud host); runs on localhost during development.
+- Deployed over HTTPS on Vercel (serverless Python), with a Neon serverless Postgres database, both on free tiers; runs on localhost during development.
 
 ### 2. Chrome extension (JavaScript, Manifest V3)
 - **Route maps on workout logs:** shows the day's Strava route on an interactive **Leaflet** map, with OpenStreetMap-based tiles, inside rogger's log page.
@@ -49,11 +51,11 @@ Architecture:
 
 ## Suggested resume entry
 
-**Rogger Enhancements**: Python, FastAPI, pandas, SQLite, JavaScript, Chrome Extensions (MV3), Leaflet, Strava API
+**Rogger Enhancements**: Python, FastAPI, pandas, PostgreSQL, JavaScript, Chrome Extensions (MV3), Leaflet, Strava API
 
 - Built a Python (FastAPI) backend that ingests Strava activity data through OAuth 2.0 and serves map-ready GeoJSON routes, per-mile splits and elevation profiles to a Chrome extension that enriches a social running-log site.
 - Processed high-resolution GPS and sensor streams with pandas. Decoded and simplified routes with the Ramer–Douglas–Peucker algorithm, cutting map payloads to a few hundred points per activity while preserving shape.
-- Designed a SQLite caching layer and token-refresh flow to keep within Strava API rate limits, making repeat activity loads instant.
+- Designed a PostgreSQL caching layer and token-refresh flow to keep within Strava API rate limits, making repeat activity loads instant.
 - Rendered interactive route maps and stats on workout pages with Leaflet, and auto-filled workout forms from matched Strava activities.
 - Developed a context-aware spell check and autocorrect model (noisy-channel, bigram language model). It raised top-1 suggestion accuracy from 45% to 97% over a Hunspell baseline and cut latency about 20×.
 
@@ -66,7 +68,7 @@ Architecture:
 | Posting asks for | Evidence |
 |---|---|
 | Python, pandas, NumPy | Strava backend; stream processing and split computation in pandas |
-| SQL | SQLite caching layer and queries |
+| SQL | PostgreSQL caching layer, schema migrations and queries |
 | Exploring fitness and Geo data | GPS, elevation, pace and heart-rate streams; GeoJSON; route simplification |
 | Data products: reliable, reusable, enriched datasets | Raw Strava data turned into clean, cached, display-ready JSON through a defined API |
 | Server engineering | FastAPI REST API, OAuth 2.0, rate-limit-aware design, HTTPS deployment |

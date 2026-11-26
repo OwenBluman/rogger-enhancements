@@ -10,7 +10,9 @@ MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 
 
 def connect(url: str) -> psycopg.Connection:
-    return psycopg.connect(url, row_factory=dict_row, autocommit=False)
+    # prepare_threshold=None: no server-side prepared statements, which Neon's pooled
+    # (PgBouncer transaction-mode) connection string doesn't support.
+    return psycopg.connect(url, row_factory=dict_row, autocommit=False, prepare_threshold=None)
 
 
 def migrate(conn: psycopg.Connection) -> None:
