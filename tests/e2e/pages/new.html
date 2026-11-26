@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Mock of rogger's /workouts/new page (field IDs match rogger's infonew.html). -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>mock rogger: new workout</title>
+  <script>
+    // What bridge.js provides in the real extension: where bundled files live.
+    document.documentElement.dataset.roggerExtBase = new URL("../../../", location.href).href;
+  </script>
+  <!-- MAIN-world content scripts, in manifest order, before rogger's CodeMirror loads -->
+  <script src="../../../vendor/typo/typo.js"></script>
+  <script src="../../../spell-engine.js"></script>
+  <script src="../../../content.js"></script>
+  <script src="../vendor/codemirror/codemirror.js"></script>
+  <link rel="stylesheet" href="../vendor/codemirror/codemirror.css">
+  <script src="../vendor/codemirror/simple.js"></script>
+</head>
+<body>
+  <form id="entryForm" action="javascript:void(0)" onsubmit="window.__submitted = true; return false;">
+    <div id="entryPropertiesDiv">
+      <input type="text" id="titleText" name="title" placeholder="title of workout"><input type="text" id="dateText" name="date" placeholder="yyyy.mm.dd" value="2026.11.26">
+      <div id="durationText"><input type="text" id="durationHours" name="hours" placeholder="hh" oninput="processLogDistance();"><input type="text" id="durationMinutes" name="minutes" placeholder="mm" oninput="processLogDistance();"><input type="text" id="durationSeconds" name="seconds" placeholder="ss.ss" oninput="processLogDistance();"></div><div id="distanceText"><input type="text" id="distanceInput" name="distance" placeholder="#"><span id="distanceLabel">miles</span></div>
+    </div>
+    <textarea id="entryText" name="entryText"></textarea>
+    <button id="saveEntryButton">Save</button>
+  </form>
+  <script src="rogger-mock.js"></script>
+  <!-- ISOLATED-WORLD scripts (added by later tasks) -->
+</body>
+</html>
