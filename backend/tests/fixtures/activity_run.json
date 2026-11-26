@@ -1,0 +1,18 @@
+{
+  "id": 9001,
+  "name": "Morning Run",
+  "sport_type": "Run",
+  "type": "Run",
+  "start_date_local": "2026-11-12T07:14:00Z",
+  "distance": 4023.4,
+  "moving_time": 1200,
+  "elapsed_time": 1260,
+  "total_elevation_gain": 30.0,
+  "average_heartrate": 150.2,
+  "athlete": {
+    "id": 111
+  },
+  "map": {
+    "summary_polyline": "_ocsF~lwhMsD{HuD{HsDyHuD{HsD{HuD{HsDyHuD{HsD{HuD{HsD{HsDyHuD{HsD{H{A}Cu@}AsD{HuD{HsDyHuD{HsD{HuD{HsD{HsDyHuD{H"
+  }
+}
