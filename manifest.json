@@ -33,10 +33,14 @@
         "https://www.rogger.co/*"
       ],
       "js": [
+        "vendor/leaflet/leaflet.js",
         "format.js",
+        "elevation-chart.js",
+        "run-panel.js",
         "strava-ui.js"
       ],
       "css": [
+        "vendor/leaflet/leaflet.css",
         "strava-ui.css"
       ],
       "run_at": "document_idle"

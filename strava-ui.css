@@ -54,3 +54,113 @@
 .rogger-strava-msg { color: #55536a; }
 .rogger-strava-bar[data-state="error"] .rogger-strava-msg { color: #b42318; }
 .rogger-strava-bar[data-state="loading"] { color: #77758a; }
+
+/* ---- Run panel (workout pages, and preview on the new-workout page) ---- */
+
+.rogger-run-panel-host,
+.rogger-strava-preview {
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #3c3a4a;
+}
+.rogger-run-panel-host[data-state="loading"] { min-height: 420px; } /* reserve space: no layout jump */
+.rogger-run-skeleton,
+.rogger-run-message {
+  padding: 14px 15px;
+  background: #f6f5f8;
+  color: #77758a;
+}
+.rogger-run-skeleton { min-height: 390px; }
+.rogger-run-message a { color: #fc4c02; }
+.rogger-run-retry {
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 10px;
+  background: #55536a;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.rogger-run-panel {
+  box-sizing: border-box;
+  padding: 14px 15px 18px;
+  background: #fff;
+  border-top: 3px solid #fc4c02;
+}
+.rogger-run-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.rogger-run-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #2b2938;
+}
+.rogger-run-sub { color: #77758a; font-size: 13px; }
+.rogger-run-strava {
+  flex-shrink: 0;
+  color: #fc4c02;
+  font-weight: 600;
+  text-decoration: none;
+}
+.rogger-run-strava:hover { text-decoration: underline; }
+.rogger-run-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 14px 0;
+}
+.rogger-run-stat-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: #2b2938;
+  font-variant-numeric: tabular-nums;
+}
+.rogger-run-stat-label {
+  font-size: 12px;
+  color: #77758a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rogger-run-map {
+  height: 300px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  background: #eceaf0;
+}
+.rogger-run-elev { margin-bottom: 14px; }
+.rogger-run-elev svg { display: block; width: 100%; height: auto; max-height: 150px; }
+.rogger-elev-area { fill: rgba(252, 76, 2, 0.15); }
+.rogger-elev-line { fill: none; stroke: #fc4c02; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.rogger-elev-label { font-size: 11px; fill: #77758a; }
+.rogger-elev-cursor { stroke: #55536a; stroke-width: 1; stroke-dasharray: 3 3; }
+.rogger-elev-dot { fill: #fc4c02; stroke: #fff; stroke-width: 1.5; }
+.rogger-elev-readout {
+  min-height: 1.2em;
+  font-size: 12px;
+  color: #55536a;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rogger-run-splits {
+  width: 100%;
+  max-width: 480px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.rogger-run-splits th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #77758a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #e3e1e8;
+  padding: 4px 8px 6px 0;
+}
+.rogger-run-splits td {
+  padding: 5px 8px 5px 0;
+  border-bottom: 1px solid #f0eff3;
+}

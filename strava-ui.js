@@ -205,6 +205,33 @@
     },
   };
 
+  // ------------------------------------------- workout page: run panel
+
+  const entryPage = {
+    host: null,
+
+    async init(editorEl) {
+      this.host?.remove();
+      this.host = null;
+      const text = await bridge("editor:getText");
+      const activityId = text.ok ? window.RoggerPanel.findActivityId(text.text) : null;
+      if (!activityId) return;
+      this.host = el("div", { class: "rogger-run-panel-host" });
+      editorEl.after(this.host);
+      await this.load(activityId);
+    },
+
+    async load(activityId) {
+      const host = this.host;
+      const P = window.RoggerPanel;
+      P.renderState(host, "loading");
+      const r = await send("strava:getSnapshot", { activityId });
+      if (!r.ok) return P.renderState(host, "error", { onRetry: () => this.load(activityId) });
+      if (r.data === null) return P.renderState(host, "missing", { activityUrl: P.STRAVA_ACTIVITY_URL + activityId });
+      P.renderRunPanel(host, r.data);
+    },
+  };
+
   // ------------------------------------------------------------- startup
 
   async function init() {
@@ -213,6 +240,7 @@
     const editorEl = await waitForEditorElement();
     if (!editorEl) return;
     if (type === "new") await newPage.init(editorEl);
+    else if (type === "entry") await entryPage.init(editorEl);
   }
 
   window.RoggerStravaUI = { init };
