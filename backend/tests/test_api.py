@@ -15,7 +15,7 @@ from tests.fake_strava import FakeStrava
 NOW = 1_700_000_000
 EXT_ID = "a" * 32
 EXT_REDIRECT = f"https://{EXT_ID}.chromiumapp.org/"
-SETTINGS = Settings("id", "secret", "session-secret", "unused", (EXT_ID,), "http://testserver")
+SETTINGS = Settings("id", "secret", "test-session-secret-0123456789", "unused", (EXT_ID,), "http://testserver")
 
 
 @pytest.fixture
@@ -205,3 +205,19 @@ def test_disconnect_deletes_tokens_keeps_snapshots(api, conn):
     with conn.cursor() as cur:
         cur.execute("SELECT access_token FROM athletes WHERE id = 111")
         assert cur.fetchone()["access_token"] is None
+
+
+def test_auth_refuses_to_run_without_a_strong_session_secret(api):
+    weak = Settings("id", "secret", "", "unused", (EXT_ID,), "http://testserver")
+    app.dependency_overrides[get_settings] = lambda: weak
+    start = api.get("/auth/start", params={"ext_redirect": EXT_REDIRECT})
+    assert start.status_code == 500 and start.json() == {"error": "misconfigured"}
+    forged = auth.make_state("https://attacker.example/", "", NOW)
+    cb = api.get("/auth/callback", params={"code": "good-code", "state": forged, "scope": "activity:read_all"})
+    assert cb.status_code == 500 and cb.json() == {"error": "misconfigured"}
+
+
+def test_callback_rejects_validly_signed_state_with_unlisted_redirect(api):
+    state = auth.make_state("https://attacker.example/", SETTINGS.session_secret, NOW)
+    resp = api.get("/auth/callback", params={"code": "good-code", "state": state, "scope": "activity:read_all"})
+    assert resp.status_code == 400 and resp.json() == {"error": "bad_redirect"}

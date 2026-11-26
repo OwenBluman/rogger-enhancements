@@ -35,7 +35,7 @@ Keep `key.pem` safe and private. It controls that ID. It's git-ignored; back it 
    |---|---|
    | `STRAVA_CLIENT_ID` | from https://www.strava.com/settings/api |
    | `STRAVA_CLIENT_SECRET` | from the same page (never put this in the extension) |
-   | `SESSION_SECRET` | output of `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` |
+   | `SESSION_SECRET` | at least 16 characters (the backend refuses logins otherwise): output of `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` |
    | `DATABASE_URL` | the Neon pooled connection string |
    | `ALLOWED_EXTENSION_IDS` | `ppjdnbfjhanfhfgldabmamnnccnonppg` |
    | `PUBLIC_BASE_URL` | your Vercel URL, e.g. `https://rogger-strava.vercel.app` (no trailing slash) |
@@ -83,7 +83,7 @@ brew services start postgresql@16 && createdb rogger_dev
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 export DATABASE_URL=postgresql:///rogger_dev STRAVA_CLIENT_ID=... STRAVA_CLIENT_SECRET=... \
-       SESSION_SECRET=dev ALLOWED_EXTENSION_IDS=ppjdnbfjhanfhfgldabmamnnccnonppg PUBLIC_BASE_URL=http://localhost:8000
+       SESSION_SECRET=local-dev-secret-change-me ALLOWED_EXTENSION_IDS=ppjdnbfjhanfhfgldabmamnnccnonppg PUBLIC_BASE_URL=http://localhost:8000
 .venv/bin/python -m app.db migrate
 .venv/bin/uvicorn app.main:app --reload --port 8000
 ```

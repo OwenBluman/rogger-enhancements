@@ -23,6 +23,7 @@ from app.strava import StravaAuthError, StravaClient
 router = APIRouter()
 
 STATE_TTL_S = 600
+MIN_SECRET_LEN = 16  # an empty/short SESSION_SECRET would let anyone forge OAuth state
 EXT_REDIRECT_RE = re.compile(r"^https://([a-p]{32})\.chromiumapp\.org/$")
 
 
@@ -59,6 +60,12 @@ def read_state(state: str, secret: str, now: int) -> str:
     if now > int(exp):
         raise ValueError("state expired")
     return ext_redirect
+
+
+def require_secret(settings: Settings) -> None:
+    """Fail closed if SESSION_SECRET is missing or weak (forged state = stolen sessions)."""
+    if len(settings.session_secret) < MIN_SECRET_LEN:
+        raise ApiError(500, "misconfigured")
 
 
 def is_allowed_redirect(ext_redirect: str, allowed_ids: tuple[str, ...]) -> bool:
@@ -102,6 +109,7 @@ def auth_start(
     client: StravaClient = Depends(get_strava_client),
     now: int = Depends(get_now),
 ):
+    require_secret(settings)
     if not is_allowed_redirect(ext_redirect, settings.allowed_extension_ids):
         raise ApiError(400, "bad_redirect")
     state = make_state(ext_redirect, settings.session_secret, now)
@@ -119,10 +127,13 @@ def auth_callback(
     conn=Depends(db.get_conn),
     now: int = Depends(get_now),
 ):
+    require_secret(settings)
     try:
         ext_redirect = read_state(state, settings.session_secret, now)
     except ValueError:
         raise ApiError(400, "bad_state")
+    if not is_allowed_redirect(ext_redirect, settings.allowed_extension_ids):
+        raise ApiError(400, "bad_redirect")  # defence in depth: re-check where the session goes
     if error or not code:
         return RedirectResponse(f"{ext_redirect}#error=access_denied")
     if "activity:read" not in scope:  # user unticked activity access on Strava's screen
