@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Rogger Enhancements",
+  "version": "0.4.0",
+  "description": "Quality-of-life improvements for rogger.co, starting with spell check in the workout log editor.",
+  "content_scripts": [
+    {
+      "matches": ["https://rogger.co/*", "https://www.rogger.co/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://rogger.co/*", "https://www.rogger.co/*"],
+      "js": ["vendor/typo/typo.js", "spell-engine.js", "content.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["vendor/typo/dictionaries/en_US/*", "vendor/symspell/*.txt"],
+      "matches": ["https://rogger.co/*", "https://www.rogger.co/*"]
+    }
+  ]
+}

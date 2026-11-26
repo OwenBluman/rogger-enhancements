@@ -1,0 +1,9 @@
+key.pem
+.env
+__pycache__/
+.venv/
+node_modules/
+dist/
+.pytest_cache/
+.superpowers/
+.DS_Store
