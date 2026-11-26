@@ -7,6 +7,8 @@
   <script>
     // What bridge.js provides in the real extension: where bundled files live.
     document.documentElement.dataset.roggerExtBase = new URL("../../../", location.href).href;
+    // Real pages are detected by URL (/workouts/new, /workouts/<id>); file:// test pages say it here.
+    document.documentElement.dataset.roggerPageOverride = "entry";
   </script>
   <!-- MAIN-world content scripts, in manifest order, before rogger's CodeMirror loads -->
   <script src="../../../vendor/typo/typo.js"></script>
@@ -26,6 +28,11 @@
     <button id="saveEntryButton">Save</button>
   </form>
   <script src="rogger-mock.js"></script>
-  <!-- ISOLATED-WORLD scripts (added by later tasks) -->
+  <!-- ISOLATED-WORLD content scripts, in manifest order; chrome-stub replaces background.js -->
+  <script src="chrome-stub.js"></script>
+  <script src="fixture-snapshot.js"></script>
+  <link rel="stylesheet" href="../../../strava-ui.css">
+  <script src="../../../format.js"></script>
+  <script src="../../../strava-ui.js"></script>
 </body>
 </html>

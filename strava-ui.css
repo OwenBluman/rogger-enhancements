@@ -1,0 +1,56 @@
+/* Strava bar (new-workout page) and run panel. Muted to sit inside rogger's look. */
+
+.rogger-strava-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 8px 15px;
+  background: #f6f5f8;
+  border-left: 3px solid #fc4c02;
+  font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #3c3a4a;
+}
+.rogger-strava-logo {
+  font-weight: 700;
+  color: #fc4c02;
+  letter-spacing: 0.02em;
+}
+.rogger-strava-bar button {
+  border: 0;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.rogger-strava-connect,
+.rogger-strava-add {
+  background: #fc4c02;
+  color: #fff;
+  font-weight: 600;
+}
+.rogger-strava-connect:hover,
+.rogger-strava-add:hover { background: #e34402; }
+.rogger-strava-bar button:disabled { opacity: 0.6; cursor: default; }
+.rogger-strava-retry { background: #55536a; color: #fff; }
+.rogger-strava-disconnect {
+  background: none;
+  color: #77758a;
+  text-decoration: underline;
+  padding: 6px 4px;
+}
+.rogger-strava-runs {
+  max-width: 100%;
+  padding: 5px 6px;
+  border: 1px solid #d5d3dd;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+.rogger-strava-hint { color: #77758a; }
+.rogger-strava-msg { color: #55536a; }
+.rogger-strava-bar[data-state="error"] .rogger-strava-msg { color: #b42318; }
+.rogger-strava-bar[data-state="loading"] { color: #77758a; }

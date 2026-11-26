@@ -26,6 +26,20 @@
       ],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://rogger.co/*",
+        "https://www.rogger.co/*"
+      ],
+      "js": [
+        "format.js",
+        "strava-ui.js"
+      ],
+      "css": [
+        "strava-ui.css"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
