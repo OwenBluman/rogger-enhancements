@@ -47,7 +47,11 @@ export async function launchChrome({ port = 9450 } = {}) {
       const exited = new Promise((r) => proc.once("exit", r));
       proc.kill();
       await exited;
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      try {
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      } catch {
+        // Chrome helpers may still be flushing the temp profile; leaving it in the OS temp dir is harmless.
+      }
     },
   };
 }
