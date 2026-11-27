@@ -228,7 +228,22 @@
       const r = await send("strava:getSnapshot", { activityId });
       if (!r.ok) return P.renderState(host, "error", { onRetry: () => this.load(activityId) });
       if (r.data === null) return P.renderState(host, "missing", { activityUrl: P.STRAVA_ACTIVITY_URL + activityId });
-      P.renderRunPanel(host, r.data);
+      // Only the run's owner (connected as the same Strava athlete) can stop sharing it.
+      const status = await send("strava:status");
+      const isOwner = status.ok && status.data.connected && status.data.athleteId === r.data.athlete_id;
+      P.renderRunPanel(host, r.data, isOwner ? { onUnshare: (e) => this.unshare(activityId, e.target) } : {});
+    },
+
+    async unshare(activityId, button) {
+      if (!window.confirm("Stop sharing this run? People viewing this log will no longer see its map and splits.")) return;
+      button.disabled = true;
+      const r = await send("strava:deleteSnapshot", { activityId });
+      if (!r.ok) {
+        button.disabled = false;
+        button.textContent = "Couldn't stop sharing \u2014 retry";
+        return;
+      }
+      window.RoggerPanel.renderState(this.host, "missing", { activityUrl: window.RoggerPanel.STRAVA_ACTIVITY_URL + activityId });
     },
   };
 

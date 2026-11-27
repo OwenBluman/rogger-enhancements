@@ -7,7 +7,7 @@ FIX = Path(__file__).parent / "fixtures"
 ACTIVITY = json.loads((FIX / "activity_run.json").read_text())
 STREAMS = json.loads((FIX / "streams_run.json").read_text())
 
-KEYS = {"activity_id", "athlete_first_name", "name", "start_date_local", "distance_mi", "moving_time_s",
+KEYS = {"activity_id", "athlete_id", "athlete_first_name", "name", "start_date_local", "distance_mi", "moving_time_s",
         "elapsed_time_s", "avg_pace_s_per_mi", "elevation_gain_ft", "avg_heartrate", "has_gps",
         "has_heartrate", "route", "elevation_profile", "splits"}
 
@@ -17,6 +17,7 @@ def test_snapshot_schema_and_units():
     assert set(snap) == KEYS
     assert snap["activity_id"] == 9001
     assert snap["athlete_first_name"] == "Owen"
+    assert snap["athlete_id"] == 111  # owner, so the extension can offer "Stop sharing"
     assert snap["start_date_local"] == "2026-11-12T07:14:00"
     assert snap["distance_mi"] == 2.5
     assert snap["moving_time_s"] == 1200 and snap["elapsed_time_s"] == 1260

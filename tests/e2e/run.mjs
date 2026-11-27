@@ -9,6 +9,7 @@ import { launchChrome } from "./cdp.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const filter = process.argv[2] || "";
+const TEST_TIMEOUT_MS = 30000;
 const files = fs.readdirSync(here).filter((f) => f.endsWith(".test.mjs") && f.includes(filter)).sort();
 
 const chrome = await launchChrome();
@@ -20,7 +21,11 @@ for (const file of files) {
   for (const t of tests) {
     const label = `${file.replace(".test.mjs", "")} › ${t.name}`;
     try {
-      await t.run({ chrome, pageUrl });
+      let timer;
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`timed out after ${TEST_TIMEOUT_MS / 1000}s`)), TEST_TIMEOUT_MS);
+      });
+      await Promise.race([t.run({ chrome, pageUrl }), timeout]).finally(() => clearTimeout(timer));
       passed++;
       console.log(`PASS ${label}`);
     } catch (err) {

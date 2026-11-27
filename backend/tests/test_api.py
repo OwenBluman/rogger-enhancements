@@ -76,6 +76,7 @@ def test_auth_flow_issues_session_and_stores_hash(api, conn):
     assert f"{loc.scheme}://{loc.netloc}{loc.path}" == EXT_REDIRECT
     fragment = parse_qs(loc.fragment)
     assert fragment["athlete"] == ["Owen"]
+    assert fragment["athlete_id"] == ["111"]
     token = fragment["session"][0]
     with conn.cursor() as cur:
         cur.execute("SELECT token_hash FROM sessions")

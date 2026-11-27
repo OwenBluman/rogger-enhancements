@@ -153,7 +153,7 @@ def auth_callback(
             (athlete_id, first_name, token_set.access_token, token_set.refresh_token, token_set.expires_at, now, now),
         )
     session = new_session(conn, athlete_id, now)
-    return RedirectResponse(f"{ext_redirect}#session={session}&athlete={quote(first_name)}")
+    return RedirectResponse(f"{ext_redirect}#session={session}&athlete={quote(first_name)}&athlete_id={athlete_id}")
 
 
 @router.post("/auth/disconnect")

@@ -134,4 +134,34 @@ export default [
       }
     },
   },
+  {
+    name: "the run's owner can stop sharing it",
+    async run({ chrome, pageUrl }) {
+      const page = await openView(chrome, pageUrl, { setup: "__fake.connected = true; window.confirm = () => true" });
+      try {
+        await page.waitFor(`document.querySelector(".rogger-run-unshare")`);
+        await page.click(".rogger-run-unshare");
+        await page.waitFor(`document.querySelector(".rogger-run-panel-host[data-state=missing]")`);
+        assert((await page.ev(`document.querySelector(".rogger-run-panel-host").textContent`)).includes("no longer shared"), "unshared message");
+        assert((await page.ev(`__fake.calls`)).includes("strava:deleteSnapshot"), "delete requested");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "other viewers don't get a Stop sharing button",
+    async run({ chrome, pageUrl }) {
+      for (const setup of ["__fake.connected = false", "__fake.connected = true; __fake.athleteId = 222"]) {
+        const page = await openView(chrome, pageUrl, { setup });
+        try {
+          await page.waitFor(`document.querySelector(".rogger-run-panel")`);
+          await page.sleep(200);
+          assert(!(await page.ev(`!!document.querySelector(".rogger-run-unshare")`)), `no button (${setup})`);
+        } finally {
+          await page.close();
+        }
+      }
+    },
+  },
 ];

@@ -51,9 +51,10 @@ export default [
   {
     name: "connect stores the session from the redirect fragment",
     async run() {
-      const { send, store } = loadBackground({ authResult: "https://abc.chromiumapp.org/#session=tok123&athlete=Owen" });
-      assertEqual(await send({ type: "strava:connect" }), { ok: true, data: { connected: true, firstName: "Owen" } });
-      assertEqual(store.stravaSession, { token: "tok123", firstName: "Owen" });
+      const { send, store } = loadBackground({ authResult: "https://abc.chromiumapp.org/#session=tok123&athlete=Owen&athlete_id=111" });
+      assertEqual(await send({ type: "strava:connect" }), { ok: true, data: { connected: true, firstName: "Owen", athleteId: 111 } });
+      assertEqual(store.stravaSession, { token: "tok123", firstName: "Owen", athleteId: 111 });
+      assertEqual(await send({ type: "strava:status" }), { ok: true, data: { connected: true, firstName: "Owen", athleteId: 111 } });
     },
   },
   {
@@ -88,6 +89,16 @@ export default [
       assertEqual(await send({ type: "strava:getSnapshot", activityId: "1" }), { ok: true, data: null });
       ({ send } = loadBackground());
       assertEqual((await send({ type: "strava:getSnapshot", activityId: "1" })).error.code, "backend_unreachable");
+    },
+  },
+  {
+    name: "deleteSnapshot sends an authenticated DELETE",
+    async run() {
+      const seen = [];
+      const { send, store } = loadBackground({ fetchImpl: async (url, opts) => { seen.push([url, opts.method, opts.headers.Authorization]); return { ok: true, status: 200, json: async () => ({}) }; } });
+      store.stravaSession = { token: "t", firstName: "Owen", athleteId: 111 };
+      assertEqual(await send({ type: "strava:deleteSnapshot", activityId: "9001" }), { ok: true, data: {} });
+      assertEqual(seen, [["http://backend/snapshots/9001", "DELETE", "Bearer t"]]);
     },
   },
   {

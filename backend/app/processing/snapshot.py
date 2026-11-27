@@ -28,6 +28,7 @@ def build_snapshot(activity: dict, streams: dict | None, athlete_first_name: str
     avg_hr = activity.get("average_heartrate")
     return {
         "activity_id": activity["id"],
+        "athlete_id": activity["athlete"]["id"],  # owner: lets the extension offer "Stop sharing"
         "athlete_first_name": athlete_first_name,
         "name": activity.get("name", ""),
         "start_date_local": activity.get("start_date_local", "").rstrip("Z"),

@@ -64,7 +64,8 @@
     ]);
   }
 
-  function renderRunPanel(container, snap) {
+  // options.onUnshare: shown only to the run's owner as a "Stop sharing" button.
+  function renderRunPanel(container, snap, { onUnshare } = {}) {
     const url = STRAVA_ACTIVITY_URL + snap.activity_id;
     container.dataset.state = "ready";
     const stats = [
@@ -82,7 +83,10 @@
           el("h3", { class: "rogger-run-name", text: snap.name || "Run" }),
           el("div", { class: "rogger-run-sub", text: [F.shortDate(snap.start_date_local), snap.athlete_first_name].filter(Boolean).join(" · ") }),
         ]),
-        el("a", { class: "rogger-run-strava", href: url, target: "_blank", rel: "noopener", text: "View on Strava" }),
+        el("div", { class: "rogger-run-actions" }, [
+          onUnshare && el("button", { type: "button", class: "rogger-run-unshare", text: "Stop sharing", onclick: onUnshare }),
+          el("a", { class: "rogger-run-strava", href: url, target: "_blank", rel: "noopener", text: "View on Strava" }),
+        ]),
       ]),
       el("div", { class: "rogger-run-stats" }, stats),
       mapEl,
@@ -109,7 +113,7 @@
     } else if (state === "missing") {
       container.replaceChildren(
         el("div", { class: "rogger-run-message" }, [
-          el("span", { text: "This run isn't shared here. " }),
+          el("span", { text: "This run is no longer shared here. " }),
           el("a", { href: activityUrl, target: "_blank", rel: "noopener", text: "View on Strava" }),
         ])
       );

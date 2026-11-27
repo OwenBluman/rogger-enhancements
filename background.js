@@ -2,18 +2,19 @@
 // backend. Page scripts send it messages; it holds the session token.
 //
 // Message API (chrome.runtime.sendMessage({type, ...})):
-//   strava:status                -> {connected, firstName?}
-//   strava:connect               -> {connected, firstName?}   (opens Strava's consent screen)
+//   strava:status                -> {connected, firstName?, athleteId?}
+//   strava:connect               -> {connected, firstName?, athleteId?}   (opens Strava's consent screen)
 //   strava:disconnect            -> {}
 //   strava:recentRuns            -> RunSummary[]
 //   strava:attach {activityId}   -> Snapshot                  (publishes the run)
 //   strava:getSnapshot {activityId} -> Snapshot | null
+//   strava:deleteSnapshot {activityId} -> {}                  (owner stops sharing a run)
 // Every reply is {ok: true, data} or {ok: false, error: {code, message}} with code one of
 // not_connected | backend_unreachable | not_found | rate_limited | strava_error | connect_cancelled.
 
 importScripts("config.js");
 
-const SESSION_KEY = "stravaSession"; // {token, firstName}
+const SESSION_KEY = "stravaSession"; // {token, firstName, athleteId}
 const REQUEST_TIMEOUT_MS = 20000;
 
 class ExtError extends Error {
@@ -80,15 +81,21 @@ async function connect() {
   if (params.get("error") || !params.get("session")) {
     throw new ExtError("connect_cancelled", params.get("error") || "no session");
   }
-  const session = { token: params.get("session"), firstName: params.get("athlete") || "" };
+  const session = {
+    token: params.get("session"),
+    firstName: params.get("athlete") || "",
+    athleteId: Number(params.get("athlete_id")) || null,
+  };
   await setSession(session);
-  return { connected: true, firstName: session.firstName };
+  return { connected: true, firstName: session.firstName, athleteId: session.athleteId };
 }
 
 const handlers = {
   async "strava:status"() {
     const session = await getSession();
-    return session ? { connected: true, firstName: session.firstName } : { connected: false };
+    return session
+      ? { connected: true, firstName: session.firstName, athleteId: session.athleteId ?? null }
+      : { connected: false };
   },
   "strava:connect": connect,
   async "strava:disconnect"() {
@@ -100,6 +107,8 @@ const handlers = {
     return {};
   },
   "strava:recentRuns": () => backend("/runs/recent", { auth: true }),
+  "strava:deleteSnapshot": (msg) =>
+    backend(`/snapshots/${encodeURIComponent(msg.activityId)}`, { method: "DELETE", auth: true }),
   "strava:attach": (msg) => backend(`/snapshots/${encodeURIComponent(msg.activityId)}`, { method: "POST", auth: true }),
   async "strava:getSnapshot"(msg) {
     try {

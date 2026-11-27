@@ -5,6 +5,7 @@
 window.__fake = {
   mode: "ok",
   connected: false,
+  athleteId: 111,
   calls: [],
   runs: [
     { id: 9001, name: "Morning Run", start_date_local: "2026-11-12T07:14:00", distance_mi: 2.5, moving_time_s: 1200 },
@@ -15,7 +16,7 @@ window.__fake = {
 (function () {
   const fail = (code) => ({ ok: false, error: { code, message: code } });
   const handlers = {
-    "strava:status": () => ({ ok: true, data: __fake.connected ? { connected: true, firstName: "Owen" } : { connected: false } }),
+    "strava:status": () => ({ ok: true, data: __fake.connected ? { connected: true, firstName: "Owen", athleteId: __fake.athleteId } : { connected: false } }),
     "strava:connect": () => {
       __fake.connected = true;
       return { ok: true, data: { connected: true, firstName: "Owen" } };
@@ -29,6 +30,10 @@ window.__fake = {
       const run = __fake.runs.find((r) => String(r.id) === String(msg.activityId));
       return { ok: true, data: { ...window.__FIXTURE_SNAPSHOT, activity_id: run.id, name: run.name,
         start_date_local: run.start_date_local, distance_mi: run.distance_mi, moving_time_s: run.moving_time_s } };
+    },
+    "strava:deleteSnapshot": () => {
+      __fake.mode = "missing";
+      return { ok: true, data: {} };
     },
     "strava:getSnapshot": () => ({ ok: true, data: __fake.mode === "missing" ? null : window.__FIXTURE_SNAPSHOT }),
   };
