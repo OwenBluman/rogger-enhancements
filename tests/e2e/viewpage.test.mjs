@@ -21,8 +21,10 @@ export default [
           "https://www.strava.com/activities/789?share=1",
           "https://www.strava.com/activities/abc then https://strava.com/activities/42",
           "no link here",
+          "https://www.strava.com/activities/12abc",
+          "https://www.strava.com/activities/555/",
         ].map((t) => RoggerPanel.findActivityId(t))`);
-        assertEqual(ids, ["123", "789", "42", null]);
+        assertEqual(ids, ["123", "789", "42", null, null, "555"]);
       } finally {
         await page.close();
       }

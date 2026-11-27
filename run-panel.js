@@ -3,7 +3,7 @@
 (() => {
   const F = window.RoggerFormat;
   const STRAVA_ACTIVITY_URL = "https://www.strava.com/activities/";
-  const ACTIVITY_RE = /https?:\/\/(?:www\.)?strava\.com\/activities\/(\d+)/;
+  const ACTIVITY_RE = /https?:\/\/(?:www\.)?strava\.com\/activities\/(\d+)(?!\w)/; // "12abc" is malformed, not run 12
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
