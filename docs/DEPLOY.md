@@ -74,6 +74,8 @@ The zip points at the production backend and never includes `key.pem`, tests, th
 - [ ] Save. The saved workout page shows the panel: map, stats, elevation chart, splits.
 - [ ] Open that workout as a **different rogger account** with the extension. The panel shows there too, without connecting Strava.
 - [ ] Spell check still works and doesn't underline the Strava link.
+- [ ] Map tiles actually load on rogger.co (if the map stays grey, rogger's Content-Security-Policy is blocking tile.openstreetmap.org).
+- [ ] Your **own** saved workout (the edit page) shows the panel and a **Stop sharing** link; clicking it hides the run for everyone. Other people's workouts show no Stop sharing link.
 - [ ] Stop the backend (or use a wrong `BACKEND_URL` build). The bar says the log will still save, and saving works.
 
 ## 6. Local development
