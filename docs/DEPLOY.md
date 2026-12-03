@@ -18,6 +18,7 @@ The private key behind that ID lives at `~/.config/rogger-enhancements/key.pem`,
    ```sh
    DATABASE_URL='<pooled connection string>' .venv/bin/python -m app.db migrate
    ```
+   Keep the quotes: the string contains `&`, which the shell would otherwise misread.
    It should print `migrations applied`.
 
 ## 2. Backend: Vercel (free Hobby plan)
@@ -42,6 +43,11 @@ The private key behind that ID lives at `~/.config/rogger-enhancements/key.pem`,
 
 4. Redeploy so the variables take effect: `npx vercel --prod`.
 5. Check: `curl https://<your-app>.vercel.app/health` should return `{"ok":true}`.
+
+Notes:
+- Vercel detects the FastAPI app on its own; there is no `vercel.json` (an old catch-all rewrite to `/api/index` now breaks routing).
+- `backend/.vercelignore` keeps `.env`, `.env.local`, tests and the virtualenv out of uploads.
+- Live deployment: **https://rogger-strava.vercel.app** (Vercel project `rogger-strava`).
 
 ## 3. Strava app settings
 

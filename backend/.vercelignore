@@ -1,0 +1,8 @@
+# Never upload secrets or local-only files to Vercel.
+.env
+.venv
+.pytest_cache
+tests
+requirements-dev.txt
+pytest.ini
+.env*.local
