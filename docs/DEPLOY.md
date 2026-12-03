@@ -73,6 +73,18 @@ The zip points at the production backend and never includes `key.pem`, tests, th
 
 **To update:** build a new zip, have teammates replace the folder's contents, then click the reload icon on the extension card. Keep the backend URL stable so older installs keep working.
 
+## Releasing updates
+
+1. Develop on a branch, testing as you go (`node tests/e2e/run.mjs`, backend `pytest`).
+2. `scripts/release.sh 0.7.2` (any version higher than the current one): runs all tests, sets the version, builds
+   `dist/rogger-plus-plus-<v>.zip` (teammates) and `dist/rogger-plus-plus-<v>-store.zip` (Web Store), and refreshes
+   your installed live copy. Then `git commit -am "release 0.7.2"`.
+3. **Zip users:** send the new zip; they replace their folder's contents and click reload on the extension card.
+   **Store users:** dashboard → Package → Upload new package → Submit for review; Chrome auto-updates installs after
+   approval. Don't upload while a review is pending (it restarts the review).
+4. **Backend changes** go live immediately (`cd backend && npx vercel deploy --prod`), with no store review. Keep
+   them compatible with the previous extension version, which some people run for a few hours after a store update.
+
 ## 5. Manual end-to-end check (on the real site)
 
 - [ ] On `rogger.co/workouts/new`, the Strava bar appears above the log box with **Connect Strava**.
