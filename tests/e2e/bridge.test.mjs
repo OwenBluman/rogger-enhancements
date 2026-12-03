@@ -14,7 +14,7 @@ export default [
         await page.ev(`ed.setValue("Felt great today.")`);
         const r = await bridge(page, "editor:applyAttachment", { distanceMi: 6.214, activityUrl: URL_A });
         assert(r.ok, `bridge reply: ${JSON.stringify(r)}`);
-        assertEqual(await page.ev("ed.getValue()"), `Felt great today.\n${URL_A}`);
+        assertEqual(await page.ev("ed.getValue()"), `Felt great today.\n\n${URL_A}`);
         await page.waitFor(`${BOX} === "6.21"`);
       } finally {
         await page.close();
@@ -22,12 +22,12 @@ export default [
     },
   },
   {
-    name: "applyAttachment on an empty log leaves an empty line above the chip to type in",
+    name: "applyAttachment on an empty log leaves a line to type in, then a blank line, then the chip",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
         await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
-        assertEqual(await page.ev("ed.getValue()"), `\n${URL_A}`);
+        assertEqual(await page.ev("ed.getValue()"), `\n\n${URL_A}`);
         await page.waitFor(`${BOX} === "5.00"`);
       } finally {
         await page.close();
@@ -42,7 +42,7 @@ export default [
         await page.ev(`ed.setValue("Hills.")`);
         await bridge(page, "editor:applyAttachment", { distanceMi: 6.214, activityUrl: URL_A });
         await bridge(page, "editor:applyAttachment", { distanceMi: 3.1, activityUrl: URL_B });
-        assertEqual(await page.ev("ed.getValue()"), `Hills.\n${URL_B}`);
+        assertEqual(await page.ev("ed.getValue()"), `Hills.\n\n${URL_B}`);
         await page.waitFor(`${BOX} === "3.10"`);
       } finally {
         await page.close();
@@ -56,7 +56,7 @@ export default [
       try {
         await page.ev(`ed.setValue(${JSON.stringify(`+6.21mi Felt great.\n${URL_A}`)})`);
         await bridge(page, "editor:applyAttachment", { distanceMi: 3.1, activityUrl: URL_B });
-        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n${URL_B}`);
+        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n\n${URL_B}`);
         await page.waitFor(`${BOX} === "3.10"`);
       } finally {
         await page.close();
@@ -107,7 +107,7 @@ export default [
         await page.ev(`ed.setValue("Easy +2mi")`);
         await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
         await page.waitFor(`${BOX} === "7.00"`);
-        await page.ev(`ed.replaceRange("", {line: 0, ch: ed.getLine(0).length}, {line: 1, ch: ed.getLine(1).length}, "+delete")`);
+        await page.ev(`ed.replaceRange("", {line: ed.lastLine() - 1, ch: 0}, {line: ed.lastLine(), ch: ed.getLine(ed.lastLine()).length}, "+delete")`);
         await page.waitFor(`${BOX} === "2.00"`);
       } finally {
         await page.close();
@@ -159,7 +159,7 @@ export default [
         await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
         assertEqual(await page.ev(`document.querySelector(".CodeMirror .rogger-strava-chip").href`), URL_A);
         assert(!(await page.ev(`document.querySelector(".CodeMirror-code").textContent.includes("strava.com")`)), "raw URL hidden");
-        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n${URL_A}`, "the saved text still has the link");
+        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n\n${URL_A}`, "the saved text still has the link");
       } finally {
         await page.close();
       }
@@ -174,7 +174,7 @@ export default [
         await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
         await page.ev(`ed.focus(); ed.setCursor(ed.lastLine(), 999)`); // where a click below the text lands
         await page.ev(`ed.replaceSelection(" Easy.", null, "+input")`);
-        assertEqual(await page.ev("ed.getValue()"), `Felt great. Easy.\n${URL_A}`);
+        assertEqual(await page.ev("ed.getValue()"), `Felt great. Easy.\n\n${URL_A}`);
         await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
       } finally {
         await page.close();
@@ -182,7 +182,7 @@ export default [
     },
   },
   {
-    name: "typing into a log that is only the chip starts a line above it",
+    name: "typing into a log that is only the chip starts a line, and a blank line, above it",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
@@ -190,7 +190,7 @@ export default [
         await page.ev(`ed.setValue(${JSON.stringify(URL_A)})`); // e.g. the user deleted the empty line
         await page.ev(`ed.focus(); ed.setCursor(0, 999)`);
         await page.ev(`ed.replaceSelection("E", null, "+input"); ed.replaceSelection("asy", null, "+input")`);
-        assertEqual(await page.ev("ed.getValue()"), `Easy\n${URL_A}`);
+        assertEqual(await page.ev("ed.getValue()"), `Easy\n\n${URL_A}`);
         await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
       } finally {
         await page.close();
@@ -198,21 +198,21 @@ export default [
     },
   },
   {
-    name: "forward-delete at the end of the text doesn't merge into the chip's line",
+    name: "forward-delete on the blank line doesn't merge into the chip's line",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
         await page.ev(`ed.setValue("Felt great.")`);
         await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
-        await page.ev(`ed.focus(); ed.setCursor(0, 11); ed.execCommand("delCharAfter")`);
-        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n${URL_A}`);
+        await page.ev(`ed.focus(); ed.setCursor(1, 0); ed.execCommand("delCharAfter")`);
+        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n\n${URL_A}`);
       } finally {
         await page.close();
       }
     },
   },
   {
-    name: "the chip's remove button takes the run off the log",
+    name: "the chip's remove button takes the run (and its blank line) off the log",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {

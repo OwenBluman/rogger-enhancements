@@ -603,8 +603,9 @@
     });
   }
 
-  // Put the run's distance in the miles box and its Strava link as the last line
-  // (below an empty line if the log is empty), replacing whatever a previous attach added.
+  // Put the run's distance in the miles box and its Strava link as the last line,
+  // after a blank line, replacing whatever a previous attach added. An empty log
+  // keeps an empty first line to type in.
   function applyAttachment(cm, distanceMi, activityUrl) {
     const kept = cm
       .getValue()
@@ -615,8 +616,7 @@
       .replace(/\s+$/, "");
     stravaDistance.set(cm, distanceMi);
     const last = cm.lastLine();
-    // An empty log keeps an empty first line, so there's somewhere to type above the chip.
-    cm.replaceRange(`${kept}\n${activityUrl}`, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
+    cm.replaceRange(`${kept}\n\n${activityUrl}`, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
     syncDistance(cm);
   }
 
@@ -676,7 +676,13 @@
         let mark = null;
         const onRemove = editable ? () => {
           const at = mark && mark.find();
-          if (at) removeLine(cm, at.from.line);
+          if (!at) return;
+          const line = at.from.line;
+          cm.operation(() => {
+            removeLine(cm, line);
+            // ...and the blank line that separated it from the text.
+            if (line > 0 && line - 1 === cm.lastLine() && cm.getLine(line - 1).trim() === "") removeLine(cm, line - 1);
+          });
         } : null;
         mark = cm.markText({ line, ch: 0 }, { line, ch: url.length }, {
           replacedWith: stravaChip(url, onRemove),
@@ -694,16 +700,18 @@
 
   // The chip's line holds only the link; text typed there would turn it back into a
   // raw URL. A click below the text lands right after the chip (it's the last line),
-  // so move the cursor to the end of the line above, or open a new line above it.
+  // so move the cursor to the end of the text above the chip's blank separator line,
+  // or open a line (plus separator) above the chip.
   function keepCursorOffChips(cm) {
     if (cm.getOption("readOnly") || !cm.hasFocus() || cm.somethingSelected()) return;
     let line = cm.getCursor().line;
     if (!isChipLine(cm, line)) return;
     while (isChipLine(cm, line)) line--;
+    if (line > 0 && cm.getLine(line).trim() === "") line--; // skip the blank separator
     if (line >= 0) {
       cm.setCursor({ line, ch: cm.getLine(line).length });
     } else {
-      cm.replaceRange("\n", { line: 0, ch: 0 }, undefined, "+strava");
+      cm.replaceRange("\n\n", { line: 0, ch: 0 }, undefined, "+strava");
       cm.setCursor({ line: 0, ch: 0 });
     }
   }

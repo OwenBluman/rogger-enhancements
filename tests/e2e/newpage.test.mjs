@@ -41,7 +41,7 @@ export default [
         assertEqual(await val(page, "titleText"), "Morning Run");
         assertEqual(await val(page, "dateText"), "2026.11.12");
         assertEqual([await val(page, "durationHours"), await val(page, "durationMinutes"), await val(page, "durationSeconds")], ["0", "20", "00"]);
-        assertEqual(await page.ev("ed.getValue()"), "Legs felt good.\nhttps://www.strava.com/activities/9001");
+        assertEqual(await page.ev("ed.getValue()"), "Legs felt good.\n\nhttps://www.strava.com/activities/9001");
         assert((await page.ev(`document.getElementById("distanceLabel").textContent`)).includes("8:00"), "rogger pace label");
       } finally {
         await page.close();
