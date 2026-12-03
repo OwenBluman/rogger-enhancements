@@ -512,13 +512,27 @@
       .rogger-spell-suggestion { font-weight: 600; }
       .rogger-spell-muted { color: #777; font-style: italic; }
       .rogger-spell-muted-action { color: #555; }
-      .rogger-spell-sep { height: 1px; margin: 4px 6px; background: rgba(0, 0, 0, 0.1); }`;
+      .rogger-spell-sep { height: 1px; margin: 4px 6px; background: rgba(0, 0, 0, 0.1); }
+      .rogger-strava-chip {
+        display: inline-block;
+        padding: 0 8px;
+        border-radius: 10px;
+        background: #fff1eb;
+        color: #c43c00 !important;
+        font: 600 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        text-decoration: none !important;
+        cursor: pointer;
+      }
+      .rogger-strava-chip:hover { background: #ffe0d1; }`;
     (document.head || document.documentElement).appendChild(style);
   }
 
   function configureCodeMirror(CM) {
     if (!CM || !CM.defineInitHook) return;
-    CM.defineInitHook(attachToEditor);
+    CM.defineInitHook((cm) => {
+      attachStravaFeatures(cm);
+      attachToEditor(cm);
+    });
     addStyles();
   }
 
@@ -528,11 +542,14 @@
   // CodeMirror instance, so it asks this MAIN-world script via window.postMessage:
   //   {source: "rogger-ext", type: "editor:getText", id}
   //   {source: "rogger-ext", type: "editor:applyAttachment", id, distanceMi, activityUrl}
+  //   {source: "rogger-ext", type: "editor:setStravaDistance", id, distanceMi}
   // Replies: {source: "rogger-ext", type: "editor:result", id, ok, text?, error?}
 
   const BRIDGE = "rogger-ext";
-  const INSERTED_DISTANCE_RE = /^\+\d+\.\d{2}mi /; // only our own 2-decimal token
-  const STRAVA_LINE_RE = /^https:\/\/www\.strava\.com\/activities\/\d+\s*$/;
+  const LEGACY_DISTANCE_RE = /^\+\d+\.\d{2}mi /; // the token v0.5.0 inserted at the start of the log
+  const STRAVA_LINE_RE = /^(https:\/\/www\.strava\.com\/activities\/\d+)\s*$/;
+  const FALLBACK_DISTANCE_RE = /\+(?:\d+(?:\.\d+)?x)*\d+(?:\.\d+)?(?:mi|km|m)\b/;
+  const stravaDistance = new WeakMap(); // cm -> miles of the attached Strava run
 
   async function waitForEditor(timeoutMs = 5000) {
     const end = Date.now() + timeoutMs;
@@ -544,33 +561,138 @@
     }
   }
 
-  // Insert "+X.XXmi " at the start and the Strava URL as the last line, replacing
-  // whatever a previous attach inserted. Rogger recomputes distance/pace on change.
+  const hasStravaLine = (cm) => cm.getValue().split("\n").some((line) => STRAVA_LINE_RE.test(line));
+
+  function hasTypedDistances(text) {
+    const re = window.distanceRegex instanceof RegExp ? new RegExp(window.distanceRegex.source) : FALLBACK_DISTANCE_RE;
+    return re.test(text);
+  }
+
+  // rogger's own pace text, e.g. "miles @ 07:04.02/mile" (ported from processLogDistance).
+  function roggerPaceLabel(totalMi) {
+    const val = (id) => document.getElementById(id)?.value ?? "";
+    const [h, m, s] = [val("durationHours"), val("durationMinutes"), val("durationSeconds")];
+    if ((h === "" && m === "" && s === "") || !(totalMi > 0)) return "miles";
+    const perMile = (Number(h) * 3600 + Number(m) * 60 + Number(s)) / totalMi;
+    const hrs = Math.floor(perMile / 3600);
+    const mins = Math.floor((perMile - hrs * 3600) / 60);
+    const secs = perMile - hrs * 3600 - mins * 60;
+    let [secInt, secDec] = secs.toString().split(".");
+    if (secInt.length < 2) secInt = "0" + secInt;
+    secDec = secDec == null ? "0" : secDec.slice(0, 2);
+    const two = (n) => (n < 10 ? "0" + n : String(n));
+    return `miles @ ${hrs ? two(hrs) + ":" : ""}${two(mins)}:${secInt}.${secDec}/mile`;
+  }
+
+  // Miles box = the attached run's distance + any "+N<unit>" distances typed in the log.
+  // rogger only knows about the typed ones, so this runs after rogger's own update.
+  function syncDistance(cm) {
+    const runMi = stravaDistance.get(cm);
+    if (runMi == null) return;
+    const box = document.getElementById("distanceInput");
+    if (!box) return;
+    if (!hasStravaLine(cm)) stravaDistance.delete(cm); // run detached: take its distance out
+    let typedMi = 0;
+    if (hasTypedDistances(cm.getValue())) {
+      if (typeof window.processLogDistance === "function") window.processLogDistance();
+      typedMi = Number(box.value) || 0;
+    }
+    const total = typedMi + (stravaDistance.has(cm) ? runMi : 0);
+    box.value = total.toFixed(2);
+    const label = document.getElementById("distanceLabel");
+    if (label) label.textContent = roggerPaceLabel(total);
+  }
+
+  // rogger updates the miles box in its own change/input handlers, which run after
+  // ours, so re-apply the Strava distance once they've finished.
+  function watchDistance(cm) {
+    if (cm.getOption("readOnly")) return;
+    const later = () => setTimeout(() => syncDistance(cm), 0);
+    cm.on("change", later);
+    document.addEventListener("input", (e) => {
+      if (/^duration(Hours|Minutes|Seconds)$/.test(e.target?.id || "")) later();
+    });
+  }
+
+  // Put the run's distance in the miles box and its Strava link as the last line,
+  // replacing whatever a previous attach added.
   function applyAttachment(cm, distanceMi, activityUrl) {
     const kept = cm
       .getValue()
-      .replace(INSERTED_DISTANCE_RE, "")
+      .replace(LEGACY_DISTANCE_RE, "")
       .split("\n")
       .filter((line) => !STRAVA_LINE_RE.test(line))
       .join("\n")
       .replace(/\s+$/, "");
-    const text = `+${distanceMi.toFixed(2)}mi ${kept}\n${activityUrl}`;
+    stravaDistance.set(cm, distanceMi);
     const last = cm.lastLine();
-    cm.replaceRange(text, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
+    cm.replaceRange(kept ? `${kept}\n${activityUrl}` : activityUrl, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
+    syncDistance(cm);
+  }
+
+  // ------------------------------------------------- Strava link as a chip
+  //
+  // The link stays in the log text (it's how viewers' extensions find the run, and
+  // people without the extension still get a plain link), but a line that is just
+  // a Strava link is shown as a small "Strava run" chip.
+
+  function stravaChip(url) {
+    const a = document.createElement("a");
+    a.className = "rogger-strava-chip";
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Strava run ↗";
+    a.title = url;
+    return a;
+  }
+
+  function hideStravaLinks(cm) {
+    const wanted = [];
+    cm.eachLine((handle) => {
+      const m = STRAVA_LINE_RE.exec(handle.text);
+      if (m) wanted.push({ line: cm.getLineNumber(handle), url: m[1] });
+    });
+    const key = wanted.map((w) => `${w.line}:${w.url}`).join("|");
+    const marks = (cm.__roggerChips ||= []);
+    if (key === cm.__roggerChipKey && marks.every((mk) => mk.find())) return;
+    cm.operation(() => {
+      marks.forEach((mk) => mk.clear());
+      cm.__roggerChips = wanted.map(({ line, url }) =>
+        cm.markText({ line, ch: 0 }, { line, ch: url.length }, {
+          replacedWith: stravaChip(url),
+          atomic: true,
+          handleMouseEvents: false,
+          clearWhenEmpty: true,
+        })
+      );
+    });
+    cm.__roggerChipKey = key;
+  }
+
+  function attachStravaFeatures(cm) {
+    cm.on("change", () => hideStravaLinks(cm));
+    setTimeout(() => hideStravaLinks(cm), 0); // rogger sets the saved text right after creating the editor
+    watchDistance(cm);
   }
 
   window.addEventListener("message", async (e) => {
     const msg = e.data;
     if (e.source !== window || !msg || msg.source !== BRIDGE) return;
-    if (msg.type !== "editor:getText" && msg.type !== "editor:applyAttachment") return;
+    if (!["editor:getText", "editor:applyAttachment", "editor:setStravaDistance"].includes(msg.type)) return;
     const reply = (fields) => window.postMessage({ source: BRIDGE, type: "editor:result", id: msg.id, ...fields }, "*");
     const cm = await waitForEditor();
     if (!cm) return reply({ ok: false, error: "no_editor" });
     if (msg.type === "editor:getText") return reply({ ok: true, text: cm.getValue() });
     const distanceMi = Number(msg.distanceMi);
-    if (cm.getOption("readOnly") || !Number.isFinite(distanceMi) || !STRAVA_LINE_RE.test(msg.activityUrl || "")) {
-      return reply({ ok: false, error: "bad_request" });
+    if (cm.getOption("readOnly") || !Number.isFinite(distanceMi)) return reply({ ok: false, error: "bad_request" });
+    if (msg.type === "editor:setStravaDistance") {
+      // A saved workout being edited: remember the run's distance (the miles box already
+      // includes it) so later edits keep it. Logs from v0.5.0 carry it as a +X.XXmi token.
+      if (hasStravaLine(cm) && !LEGACY_DISTANCE_RE.test(cm.getValue())) stravaDistance.set(cm, distanceMi);
+      return reply({ ok: true });
     }
+    if (!STRAVA_LINE_RE.test(msg.activityUrl || "")) return reply({ ok: false, error: "bad_request" });
     applyAttachment(cm, distanceMi, msg.activityUrl);
     reply({ ok: true });
   });

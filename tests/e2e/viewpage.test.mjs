@@ -70,6 +70,21 @@ export default [
     },
   },
   {
+    name: "on your own editable workout, distances you type add to the run's distance",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("view.html", `?text=${encodeURIComponent(LOG)}`));
+      try {
+        await page.ev(`document.getElementById("distanceInput").value = "2.50"; window.RoggerStravaUI.init()`);
+        await page.waitFor(`document.querySelector(".rogger-run-panel")`);
+        await new Promise((r) => setTimeout(r, 200)); // let the panel hand the distance to the editor
+        await page.ev(`ed.replaceRange(" +1mi", {line: 0, ch: 18}, undefined, "+input")`);
+        await page.waitFor(`document.getElementById("distanceInput").value === "3.50"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
     name: "elevation chart shows a readout on hover",
     async run({ chrome, pageUrl }) {
       const page = await openView(chrome, pageUrl);

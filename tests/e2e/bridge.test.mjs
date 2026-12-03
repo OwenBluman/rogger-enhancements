@@ -2,47 +2,185 @@ import { assert, assertEqual, bridge } from "./helpers.mjs";
 
 const URL_A = "https://www.strava.com/activities/111";
 const URL_B = "https://www.strava.com/activities/222";
+const BOX = `document.getElementById("distanceInput").value`;
+const LABEL = `document.getElementById("distanceLabel").textContent`;
 
 export default [
   {
-    name: "applyAttachment inserts distance token and Strava line",
+    name: "applyAttachment fills the miles box and appends only the Strava line",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
         await page.ev(`ed.setValue("Felt great today.")`);
         const r = await bridge(page, "editor:applyAttachment", { distanceMi: 6.214, activityUrl: URL_A });
         assert(r.ok, `bridge reply: ${JSON.stringify(r)}`);
-        assertEqual(await page.ev("ed.getValue()"), `+6.21mi Felt great today.\n${URL_A}`);
-        assertEqual(await page.ev(`document.getElementById("distanceInput").value`), "6.21", "rogger distance");
+        assertEqual(await page.ev("ed.getValue()"), `Felt great today.\n${URL_A}`);
+        await page.waitFor(`${BOX} === "6.21"`);
       } finally {
         await page.close();
       }
     },
   },
   {
-    name: "re-attaching replaces the previous token and line",
+    name: "applyAttachment on an empty log adds just the Strava line",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        assertEqual(await page.ev("ed.getValue()"), URL_A);
+        await page.waitFor(`${BOX} === "5.00"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "re-attaching replaces the previous Strava line and distance",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
         await page.ev(`ed.setValue("Hills.")`);
         await bridge(page, "editor:applyAttachment", { distanceMi: 6.214, activityUrl: URL_A });
         await bridge(page, "editor:applyAttachment", { distanceMi: 3.1, activityUrl: URL_B });
-        assertEqual(await page.ev("ed.getValue()"), `+3.10mi Hills.\n${URL_B}`);
-        assertEqual(await page.ev(`document.getElementById("distanceInput").value`), "3.10");
+        assertEqual(await page.ev("ed.getValue()"), `Hills.\n${URL_B}`);
+        await page.waitFor(`${BOX} === "3.10"`);
       } finally {
         await page.close();
       }
     },
   },
   {
-    name: "attach still works after the user deleted the inserted text",
+    name: "re-attaching removes a +X.XXmi token inserted by the previous version",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
+        await page.ev(`ed.setValue(${JSON.stringify(`+6.21mi Felt great.\n${URL_A}`)})`);
+        await bridge(page, "editor:applyAttachment", { distanceMi: 3.1, activityUrl: URL_B });
+        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n${URL_B}`);
+        await page.waitFor(`${BOX} === "3.10"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "distances typed in the log add to the Strava distance, and the pace follows",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`document.getElementById("durationMinutes").value = "40"`);
+        await page.ev(`ed.setValue("Tempo.")`);
         await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
-        await page.ev(`ed.setValue("my own words +2mi")`);
-        await bridge(page, "editor:applyAttachment", { distanceMi: 4, activityUrl: URL_B });
-        assertEqual(await page.ev("ed.getValue()"), `+4.00mi my own words +2mi\n${URL_B}`);
+        await page.waitFor(`${BOX} === "5.00"`);
+        assertEqual(await page.ev(LABEL), "miles @ 08:00.0/mile");
+        await page.ev(`ed.replaceRange(" +1mi cooldown", {line: 0, ch: 6}, undefined, "+input")`);
+        await page.waitFor(`${BOX} === "6.00"`);
+        assertEqual(await page.ev(LABEL), "miles @ 06:40.0/mile");
+        await page.ev(`ed.replaceRange("", {line: 0, ch: 6}, {line: 0, ch: 20}, "+delete")`);
+        await page.waitFor(`${BOX} === "5.00"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "editing the duration keeps the Strava distance in the miles box",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`ed.setValue("Easy +1mi")`);
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.waitFor(`${BOX} === "6.00"`);
+        await page.ev(`(() => { const i = document.getElementById("durationMinutes"); i.value = "48"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+        await page.waitFor(`${LABEL} === "miles @ 08:00.0/mile"`);
+        assertEqual(await page.ev(BOX), "6.00");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "deleting the Strava line takes its distance back out",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`ed.setValue("Easy +2mi")`);
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.waitFor(`${BOX} === "7.00"`);
+        await page.ev(`ed.replaceRange("", {line: 0, ch: ed.getLine(0).length}, {line: 1, ch: ed.getLine(1).length}, "+delete")`);
+        await page.waitFor(`${BOX} === "2.00"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "setStravaDistance on an editable saved workout keeps typed distances additive",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("view.html", `?text=${encodeURIComponent("Easy.\n" + URL_A)}`));
+      try {
+        await page.ev(`document.getElementById("distanceInput").value = "5.00"`);
+        const r = await bridge(page, "editor:setStravaDistance", { distanceMi: 5 });
+        assert(r.ok, `bridge reply: ${JSON.stringify(r)}`);
+        assertEqual(await page.ev(BOX), "5.00", "loading the page leaves the saved distance alone");
+        await page.ev(`ed.replaceRange(" +1mi", {line: 0, ch: 5}, undefined, "+input")`);
+        await page.waitFor(`${BOX} === "6.00"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "setStravaDistance ignores logs that still contain the old +X.XXmi token",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("view.html", `?text=${encodeURIComponent("+5.00mi Easy.\n" + URL_A)}`));
+      try {
+        await bridge(page, "editor:setStravaDistance", { distanceMi: 5 });
+        await page.ev(`ed.replaceRange(" +1mi", {line: 0, ch: 13}, undefined, "+input")`);
+        await page.waitFor(`${BOX} === "6.00"`); // rogger's own sum: 5 + 1, not 5 + 1 + 5
+        await new Promise((r) => setTimeout(r, 100));
+        assertEqual(await page.ev(BOX), "6.00");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "the Strava link shows as a chip instead of a raw URL",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`ed.setValue("Felt great.")`);
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
+        assertEqual(await page.ev(`document.querySelector(".CodeMirror .rogger-strava-chip").href`), URL_A);
+        assert(!(await page.ev(`document.querySelector(".CodeMirror-code").textContent.includes("strava.com")`)), "raw URL hidden");
+        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n${URL_A}`, "the saved text still has the link");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "the chip also replaces the link on read-only view pages",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("view.html", `?readonly=1&text=${encodeURIComponent("Run\n" + URL_A)}`));
+      try {
+        await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
+        assert(!(await page.ev(`document.querySelector(".CodeMirror-code").textContent.includes("strava.com")`)), "raw URL hidden");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "links in the middle of a sentence are left as text",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`ed.setValue("see ${URL_B} for the route")`);
+        await new Promise((r) => setTimeout(r, 100));
+        assertEqual(await page.ev(`document.querySelectorAll(".CodeMirror .rogger-strava-chip").length`), 0);
       } finally {
         await page.close();
       }

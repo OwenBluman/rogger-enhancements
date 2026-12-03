@@ -9,7 +9,8 @@
   const params = new URLSearchParams(location.search);
   const number = "\\d+(?:\\.\\d+)?";
   const units = "(?:mi|km|m)";
-  const distanceRegex = new RegExp("\\+(?:" + number + "x)*" + number + units, "g");
+  // Real rogger declares these with top-level `var`, so they're page globals.
+  const distanceRegex = (window.distanceRegex = new RegExp("\\+(?:" + number + "x)*" + number + units, "g"));
   const distanceDict = { mi: 1.0, km: 0.621371, m: 0.000621371 };
 
   CodeMirror.defineSimpleMode("logEntryHighlighting", {

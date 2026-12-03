@@ -70,7 +70,8 @@ The zip points at the production backend and never includes `key.pem`, tests, th
 
 - [ ] On `rogger.co/workouts/new`, the Strava bar appears above the log box with **Connect Strava**.
 - [ ] **Connect Strava** opens Strava's consent page. After authorizing, the bar shows **Add latest run** and your last runs.
-- [ ] **Add latest run** fills in the title (if empty), date, hh/mm/ss, inserts `+X.XXmi` (rogger shows distance and pace) and adds the Strava link as the last line. A preview panel appears below.
+- [ ] **Add latest run** fills in the title (if empty), date, hh/mm/ss and the miles box (with pace), and adds the Strava link as the last line, shown as a small **Strava run** chip. A preview panel appears below.
+- [ ] Typing a distance such as `+1mi cooldown` in the log adds to the run's distance in the miles box instead of replacing it.
 - [ ] Save. The saved workout page shows the panel: map, stats, elevation chart, splits.
 - [ ] Open that workout as a **different rogger account** with the extension. The panel shows there too, without connecting Strava.
 - [ ] Spell check still works and doesn't underline the Strava link.
@@ -96,8 +97,8 @@ export DATABASE_URL=postgresql:///rogger_dev STRAVA_CLIENT_ID=... STRAVA_CLIENT_
 **Tests:**
 ```sh
 createdb rogger_test                       # once
-backend/.venv/bin/pytest -q backend        # backend: 41 tests
-node tests/e2e/run.mjs                     # extension: 26 browser/unit tests
+backend/.venv/bin/pytest -q backend        # backend: 43 tests
+node tests/e2e/run.mjs                     # extension: 40 browser/unit tests
 ```
 
 ## 7. Later: unlisted Chrome Web Store listing
