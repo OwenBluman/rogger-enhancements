@@ -512,31 +512,7 @@
       .rogger-spell-suggestion { font-weight: 600; }
       .rogger-spell-muted { color: #777; font-style: italic; }
       .rogger-spell-muted-action { color: #555; }
-      .rogger-spell-sep { height: 1px; margin: 4px 6px; background: rgba(0, 0, 0, 0.1); }
-      .rogger-strava-chip {
-        display: inline-block;
-        padding: 0 8px;
-        border-radius: 10px;
-        background: #fff1eb;
-        color: #c43c00 !important;
-        font: 600 12px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        text-decoration: none !important;
-        cursor: pointer;
-      }
-      .rogger-strava-chip:hover { background: #ffe0d1; }
-      .rogger-strava-chip-wrap { display: inline-flex; align-items: center; gap: 2px; }
-      .rogger-strava-chip-remove {
-        width: 20px;
-        height: 20px;
-        padding: 0;
-        border: 0;
-        border-radius: 50%;
-        background: none;
-        color: #8a6f64;
-        font: 15px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        cursor: pointer;
-      }
-      .rogger-strava-chip-remove:hover { background: #ffe0d1; color: #c43c00; }`;
+      .rogger-spell-sep { height: 1px; margin: 4px 6px; background: rgba(0, 0, 0, 0.1); }`;
     (document.head || document.documentElement).appendChild(style);
   }
 

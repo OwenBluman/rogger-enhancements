@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Mock of rogger's home feed (homepage/updates.html): each log is {{ workout.entry|linebreaksbr }}. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>mock rogger: feed</title>
+  <link rel="stylesheet" href="../../../strava-ui.css">
+</head>
+<body>
+  <div id="updatesDiv">
+    <div class="update" id="u1">
+      <div class="workoutSummary">
+    Legs felt good.<br>https://www.strava.com/activities/111
+  </div>
+    </div>
+    <div class="update" id="u2">
+      <div class="workoutSummary">
+    see https://www.strava.com/activities/222 for the route<br>nice
+  </div>
+    </div>
+  </div>
+  <script>
+    // What rogger's infinite scroll does: append more rendered updates.
+    window.appendUpdate = (id, html) => {
+      document.getElementById("updatesDiv").insertAdjacentHTML("beforeend", `<div class="update" id="${id}"><div class="workoutSummary">\n    ${html}\n  </div></div>`);
+    };
+  </script>
+  <script src="../../../feed.js"></script>
+</body>
+</html>

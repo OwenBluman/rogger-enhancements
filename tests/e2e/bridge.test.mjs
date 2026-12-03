@@ -119,6 +119,10 @@ export default [
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("view.html", `?text=${encodeURIComponent("Easy.\n" + URL_A)}`));
       try {
+        // The page's own Strava UI also sends setStravaDistance (2.50, from the fixture) once
+        // its panel loads; let that finish first so it can't land after ours.
+        await page.waitFor(`document.querySelector(".rogger-run-panel-host")?.dataset.state === "ready"`);
+        await new Promise((r) => setTimeout(r, 200));
         await page.ev(`document.getElementById("distanceInput").value = "5.00"`);
         const r = await bridge(page, "editor:setStravaDistance", { distanceMi: 5 });
         assert(r.ok, `bridge reply: ${JSON.stringify(r)}`);

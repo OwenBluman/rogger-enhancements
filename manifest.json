@@ -37,7 +37,8 @@
         "format.js",
         "elevation-chart.js",
         "run-panel.js",
-        "strava-ui.js"
+        "strava-ui.js",
+        "feed.js"
       ],
       "css": [
         "vendor/leaflet/leaflet.css",
