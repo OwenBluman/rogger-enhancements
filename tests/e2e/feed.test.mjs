@@ -1,4 +1,4 @@
-import { assert, assertEqual } from "./helpers.mjs";
+import { assert, assertEqual, stravaMarker as M } from "./helpers.mjs";
 
 const chips = (page, id) => page.ev(`[...document.querySelectorAll("#${id} .rogger-strava-chip")].map((a) => a.href)`);
 const text = (page, id) => page.ev(`document.querySelector("#${id} .workoutSummary").textContent.trim()`);
@@ -92,6 +92,39 @@ export default [
         await new Promise((r) => setTimeout(r, 100));
         assertEqual(await page.ev(`document.querySelectorAll("#u4 .rogger-comment-tag").length`), 0);
         assertEqual(page.errors.length, 0, `page errors: ${page.errors}`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "a post carrying the invisible marker shows its text, then the chip below it",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("feed.html"));
+      try {
+        await page.ev(`appendUpdate("u5", 555, ${JSON.stringify(M(555) + "Legs felt good.<br>Second line.")})`);
+        await page.waitFor(`document.querySelector("#u5 .rogger-strava-chip")`);
+        assertEqual(await chips(page, "u5"), ["https://www.strava.com/activities/555"]);
+        const summary = `document.querySelector("#u5 .workoutSummary")`;
+        assertEqual(await page.ev(`${summary}.lastElementChild.className`), "rogger-strava-chip-row", "chip row last");
+        assert(await page.ev(`${summary}.textContent.trim().startsWith("Legs felt good.")`), "text first");
+        assert(!(await page.ev(`/[\u2060-\u2063\u200c]/.test(${summary}.textContent)`)), "marker characters removed");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "without the extension the marker takes up no space",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("feed.html"));
+      try {
+        // A post as rogger renders it, with no extension to touch it.
+        const widths = await page.ev(`(() => {
+          const measure = (t) => { const s = document.createElement("span"); s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; };
+          return [measure(${JSON.stringify(M(21213386707))}), measure(${JSON.stringify(M(21213386707) + "Legs")}) - measure("Legs")];
+        })()`);
+        assertEqual(widths, [0, 0]);
       } finally {
         await page.close();
       }

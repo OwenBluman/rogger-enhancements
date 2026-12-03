@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rogger Enhancements",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Quality-of-life improvements for rogger.co: spell check, plus Strava run maps, splits and elevation on workout logs.",
   "content_scripts": [
     {
@@ -22,6 +22,7 @@
       "js": [
         "vendor/typo/typo.js",
         "spell-engine.js",
+        "strava-ref.js",
         "content.js"
       ],
       "run_at": "document_start",
@@ -35,6 +36,7 @@
       "js": [
         "vendor/leaflet/leaflet.js",
         "format.js",
+        "strava-ref.js",
         "elevation-chart.js",
         "run-panel.js",
         "strava-ui.js",

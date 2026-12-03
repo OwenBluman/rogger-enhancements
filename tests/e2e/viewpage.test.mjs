@@ -1,4 +1,4 @@
-import { assert, assertEqual } from "./helpers.mjs";
+import { assert, assertEqual, stravaMarker as M } from "./helpers.mjs";
 
 const LOG = "Great tempo today.\nhttps://www.strava.com/activities/9001";
 
@@ -23,8 +23,11 @@ export default [
           "no link here",
           "https://www.strava.com/activities/12abc",
           "https://www.strava.com/activities/555/",
+          ${JSON.stringify(M(9001) + "marker wins over https://www.strava.com/activities/1")},
+          ${JSON.stringify("text " + M(31415926535) + " in the middle")},
+          ${JSON.stringify("\u2060\u2063\u2063\u2060 not a digit")},
         ].map((t) => RoggerPanel.findActivityId(t))`);
-        assertEqual(ids, ["123", "789", "42", null, null, "555"]);
+        assertEqual(ids, ["123", "789", "42", null, null, "555", "9001", "31415926535", null]);
       } finally {
         await page.close();
       }
@@ -79,6 +82,18 @@ export default [
         await new Promise((r) => setTimeout(r, 200)); // let the panel hand the distance to the editor
         await page.ev(`ed.replaceRange(" +1mi", {line: 0, ch: 18}, undefined, "+input")`);
         await page.waitFor(`document.getElementById("distanceInput").value === "3.50"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "a log carrying the invisible marker gets the run panel",
+    async run({ chrome, pageUrl }) {
+      const page = await openView(chrome, pageUrl, { text: M(9001) + "Great tempo today." });
+      try {
+        await page.waitFor(`document.querySelector(".rogger-run-panel")`);
+        assertEqual(await page.ev(`document.querySelector(".rogger-run-panel a.rogger-run-strava").href`), "https://www.strava.com/activities/9001");
       } finally {
         await page.close();
       }

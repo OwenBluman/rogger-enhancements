@@ -1,4 +1,4 @@
-import { assert, assertEqual } from "./helpers.mjs";
+import { assert, assertEqual, stravaMarker as M } from "./helpers.mjs";
 
 const val = (page, id) => page.ev(`document.getElementById(${JSON.stringify(id)}).value`);
 const barText = (page) => page.ev(`document.querySelector(".rogger-strava-bar")?.textContent || ""`);
@@ -41,7 +41,7 @@ export default [
         assertEqual(await val(page, "titleText"), "Morning Run");
         assertEqual(await val(page, "dateText"), "2026.11.12");
         assertEqual([await val(page, "durationHours"), await val(page, "durationMinutes"), await val(page, "durationSeconds")], ["0", "20", "00"]);
-        assertEqual(await page.ev("ed.getValue()"), "Legs felt good.\n\nhttps://www.strava.com/activities/9001");
+        assertEqual(await page.ev("ed.getValue()"), M(9001) + "Legs felt good.");
         assert((await page.ev(`document.getElementById("distanceLabel").textContent`)).includes("8:00"), "rogger pace label");
       } finally {
         await page.close();
@@ -70,7 +70,7 @@ export default [
         await page.ev(`const s = document.querySelector(".rogger-strava-runs"); s.value = "9000"; s.dispatchEvent(new Event("change"))`);
         await page.click(".rogger-strava-add");
         await page.waitFor(`document.getElementById("distanceInput").value === "4.02"`);
-        assert((await page.ev("ed.getValue()")).endsWith("/activities/9000"), "older run linked");
+        assertEqual(await page.ev("ed.getValue()"), M(9000), "older run attached");
       } finally {
         await page.close();
       }

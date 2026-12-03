@@ -550,7 +550,10 @@
     }
   }
 
+  const Ref = () => window.RoggerStravaRef; // strava-ref.js
   const hasStravaLine = (cm) => cm.getValue().split("\n").some((line) => STRAVA_LINE_RE.test(line));
+  // The log carries an attached run: the invisible marker, or (older posts) a visible link line.
+  const hasStravaRef = (cm) => !!Ref()?.find(cm.getValue()) || hasStravaLine(cm);
 
   function hasTypedDistances(text) {
     const re = window.distanceRegex instanceof RegExp ? new RegExp(window.distanceRegex.source) : FALLBACK_DISTANCE_RE;
@@ -580,7 +583,7 @@
     if (runMi == null) return;
     const box = document.getElementById("distanceInput");
     if (!box) return;
-    if (!hasStravaLine(cm)) stravaDistance.delete(cm); // run detached: take its distance out
+    if (!hasStravaRef(cm)) stravaDistance.delete(cm); // run detached: take its distance out
     let typedMi = 0;
     if (hasTypedDistances(cm.getValue())) {
       if (typeof window.processLogDistance === "function") window.processLogDistance();
@@ -603,12 +606,13 @@
     });
   }
 
-  // Put the run's distance in the miles box and its Strava link as the last line,
-  // after a blank line, replacing whatever a previous attach added. An empty log
-  // keeps an empty first line to type in.
+  // Put the run's distance in the miles box and its invisible marker (strava-ref.js)
+  // at the start of the log, replacing whatever a previous attach added: an older
+  // marker, v0.5.0's +X.XXmi token, or a visible Strava link line.
   function applyAttachment(cm, distanceMi, activityUrl) {
-    const kept = cm
-      .getValue()
+    const activityId = STRAVA_LINE_RE.exec(activityUrl)[1].split("/").pop();
+    const kept = Ref()
+      .strip(cm.getValue())
       .replace(LEGACY_DISTANCE_RE, "")
       .split("\n")
       .filter((line) => !STRAVA_LINE_RE.test(line))
@@ -616,7 +620,7 @@
       .replace(/\s+$/, "");
     stravaDistance.set(cm, distanceMi);
     const last = cm.lastLine();
-    cm.replaceRange(`${kept}\n\n${activityUrl}`, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
+    cm.replaceRange(Ref().encode(activityId) + kept, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
     syncDistance(cm);
   }
 
@@ -728,9 +732,42 @@
     }
   }
 
+  // The invisible marker: keep it atomic (so it's deleted whole, never half-edited)
+  // and show the run's chip in a widget under the log's last line.
+  function showStravaMarker(cm) {
+    const ref = Ref()?.find(cm.getValue());
+    const st = (cm.__roggerRef ||= {});
+    const last = cm.getLineHandle(cm.lastLine());
+    const at = st.mark?.find();
+    if (ref && at && st.id === ref.id && st.last === last && cm.indexFromPos(at.from) === ref.index) return;
+    if (!ref && !st.mark && !st.widget) return;
+    cm.operation(() => {
+      st.mark?.clear();
+      st.widget?.clear();
+      Object.assign(st, { mark: null, widget: null, id: null, last: null });
+      if (!ref) return;
+      const from = cm.posFromIndex(ref.index);
+      const to = cm.posFromIndex(ref.index + ref.length);
+      st.mark = cm.markText(from, to, { collapsed: true, atomic: true, clearWhenEmpty: true });
+      const onRemove = cm.getOption("readOnly") ? null : () => {
+        const now = Ref().find(cm.getValue());
+        if (now) cm.replaceRange("", cm.posFromIndex(now.index), cm.posFromIndex(now.index + now.length), "+strava");
+      };
+      const row = document.createElement("div");
+      row.className = "rogger-strava-chip-row";
+      row.append(stravaChip(`https://www.strava.com/activities/${ref.id}`, onRemove));
+      st.widget = cm.addLineWidget(last, row, { handleMouseEvents: false });
+      Object.assign(st, { id: ref.id, last });
+    });
+  }
+
   function attachStravaFeatures(cm) {
-    cm.on("change", () => hideStravaLinks(cm));
-    setTimeout(() => hideStravaLinks(cm), 0); // rogger sets the saved text right after creating the editor
+    const refresh = () => {
+      hideStravaLinks(cm);
+      showStravaMarker(cm);
+    };
+    cm.on("change", refresh);
+    setTimeout(refresh, 0); // rogger sets the saved text right after creating the editor
     cm.on("cursorActivity", () => keepCursorOffChips(cm));
     cm.on("focus", () => keepCursorOffChips(cm));
     cm.on("beforeChange", guardChipLines);
@@ -750,7 +787,7 @@
     if (msg.type === "editor:setStravaDistance") {
       // A saved workout being edited: remember the run's distance (the miles box already
       // includes it) so later edits keep it. Logs from v0.5.0 carry it as a +X.XXmi token.
-      if (hasStravaLine(cm) && !LEGACY_DISTANCE_RE.test(cm.getValue())) stravaDistance.set(cm, distanceMi);
+      if (hasStravaRef(cm) && !LEGACY_DISTANCE_RE.test(Ref().strip(cm.getValue()))) stravaDistance.set(cm, distanceMi);
       return reply({ ok: true });
     }
     if (!STRAVA_LINE_RE.test(msg.activityUrl || "")) return reply({ ok: false, error: "bad_request" });

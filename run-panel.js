@@ -17,8 +17,11 @@
     return node;
   }
 
-  // First Strava activity link in a log's text -> its numeric id (string), else null.
+  // A log's attached Strava run -> its numeric id (string), else null: the invisible
+  // marker (strava-ref.js), else the first Strava activity link (older posts).
   function findActivityId(text) {
+    const ref = self.RoggerStravaRef?.decode(text);
+    if (ref) return ref;
     const m = ACTIVITY_RE.exec(text || "");
     return m ? m[1] : null;
   }

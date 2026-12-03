@@ -70,13 +70,14 @@ The zip points at the production backend and never includes `key.pem`, tests, th
 
 - [ ] On `rogger.co/workouts/new`, the Strava bar appears above the log box with **Connect Strava**.
 - [ ] **Connect Strava** opens Strava's consent page. After authorizing, the bar shows **Add latest run** and your last runs.
-- [ ] **Add latest run** fills in the title (if empty), date, hh/mm/ss and the miles box (with pace), and adds the Strava link as the last line, shown as a small **Strava run** chip. A preview panel appears below.
-- [ ] On the home feed, that post shows the **Strava run** chip instead of the raw link.
+- [ ] **Add latest run** fills in the title (if empty), date, hh/mm/ss and the miles box (with pace), and shows a small **Strava run** chip one blank line below the log text. A preview panel appears below. (The run is saved in the log as invisible characters, not a link.)
+- [ ] On the home feed, that post shows the **Strava run** chip below its text.
+- [ ] With the extension turned off, the post (feed and workout page) shows only your text: no link, no chip, no extra lines.
 - [ ] Feed posts with comments show a blue **N comments** tag next to the date (beside rogger's red *updated* tag); clicking it opens the workout's comments.
 - [ ] Typing a distance such as `+1mi cooldown` in the log adds to the run's distance in the miles box instead of replacing it.
 - [ ] Save. The saved workout page shows the panel: map, stats, elevation chart, splits.
 - [ ] Open that workout as a **different rogger account** with the extension. The panel shows there too, without connecting Strava.
-- [ ] Spell check still works and doesn't underline the Strava link.
+- [ ] Spell check still works.
 - [ ] Map tiles actually load on rogger.co (if the map stays grey, rogger's Content-Security-Policy is blocking tile.openstreetmap.org).
 - [ ] Your **own** saved workout (the edit page) shows the panel and a **Stop sharing** link; clicking it hides the run for everyone. Other people's workouts show no Stop sharing link.
 - [ ] Stop the backend (or use a wrong `BACKEND_URL` build). The bar says the log will still save, and saving works.
@@ -100,7 +101,7 @@ export DATABASE_URL=postgresql:///rogger_dev STRAVA_CLIENT_ID=... STRAVA_CLIENT_
 ```sh
 createdb rogger_test                       # once
 backend/.venv/bin/pytest -q backend        # backend: 43 tests
-node tests/e2e/run.mjs                     # extension: 50 browser/unit tests
+node tests/e2e/run.mjs                     # extension: 56 browser/unit tests
 ```
 
 ## 7. Later: unlisted Chrome Web Store listing

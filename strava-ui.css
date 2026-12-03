@@ -215,3 +215,8 @@
   text-decoration: none !important;
 }
 .rogger-comment-tag:hover { background-color: #255b96; }
+
+/* The chip's own row under a log's text, one blank line below it. */
+.rogger-strava-chip-row {
+  padding: 1.3em 0 4px;
+}

@@ -1,6 +1,7 @@
 // rogger's home feed (homepage/updates.html), in the isolated world:
-//   - a log line that is just a Strava link shows as the same "Strava run" chip
-//     the editor uses (see content.js);
+//   - a post's attached Strava run (its invisible marker, see strava-ref.js) shows
+//     as the same "Strava run" chip the editor uses, below the text; in older posts
+//     a line that is just a Strava link becomes that chip;
 //   - posts with comments get an "N comments" tag beside rogger's red "updated"
 //     tag. rogger lists comments only on each workout's page, so we load that page
 //     (same origin, the viewer's own login) and count them.
@@ -20,10 +21,24 @@
   }
 
   function chipify(summary) {
+    let markerId = null;
     for (const node of [...summary.childNodes]) {
       if (node.nodeType !== Node.TEXT_NODE) continue;
+      // The invisible marker (strava-ref.js): drop it, and show the chip below the text.
+      const ref = self.RoggerStravaRef.find(node.nodeValue);
+      if (ref) {
+        markerId ||= ref.id;
+        node.nodeValue = self.RoggerStravaRef.strip(node.nodeValue);
+      }
+      // Older posts: a line that is just a visible Strava link.
       const m = STRAVA_LINE_RE.exec(node.nodeValue);
       if (m) node.replaceWith(chip(m[1]));
+    }
+    if (markerId && !summary.querySelector(":scope > .rogger-strava-chip-row")) {
+      const row = document.createElement("div");
+      row.className = "rogger-strava-chip-row";
+      row.append(chip(`https://www.strava.com/activities/${markerId}`));
+      summary.append(row);
     }
   }
 

@@ -8,7 +8,20 @@ cd "$(dirname "$0")/.."
 BACKEND_URL=${BACKEND_URL%/}
 VERSION=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
 STAGE=$(mktemp -d)
-FILES="manifest.json background.js bridge.js config.js content.js spell-engine.js format.js elevation-chart.js run-panel.js strava-ui.js strava-ui.css vendor"
+# Everything the manifest loads (plus config.js, which background.js imports, and
+# vendor/ for the dictionaries); fails if any of it is missing.
+FILES=$(python3 - <<'PY'
+import json, os, sys
+m = json.load(open("manifest.json"))
+files = {"manifest.json", "config.js", "vendor", m["background"]["service_worker"]}
+for cs in m["content_scripts"]:
+    files.update(f for f in cs.get("js", []) + cs.get("css", []) if not f.startswith("vendor/"))
+missing = sorted(f for f in files if not os.path.exists(f))
+if missing:
+    sys.exit("manifest references missing files: " + ", ".join(missing))
+print(" ".join(sorted(files)))
+PY
+)
 mkdir -p "$STAGE/rogger-enhancements"
 cp -R $FILES "$STAGE/rogger-enhancements/"
 STAGE_DIR="$STAGE/rogger-enhancements" BACKEND_URL="$BACKEND_URL" python3 - <<'PY'
