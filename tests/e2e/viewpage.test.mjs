@@ -55,6 +55,21 @@ export default [
     },
   },
   {
+    name: "map tiles send a Referer despite rogger's same-origin referrer policy",
+    async run({ chrome, pageUrl }) {
+      const page = await openView(chrome, pageUrl);
+      try {
+        await page.waitFor(`document.querySelector(".rogger-run-map img.leaflet-tile")`);
+        // rogger.co sends "Referrer-Policy: same-origin"; OSM's tile servers block browsers that send no Referer.
+        assertEqual(await page.ev(`document.querySelector('meta[name="referrer"]').content`), "same-origin", "mock mirrors rogger");
+        const policies = await page.ev(`[...new Set([...document.querySelectorAll(".rogger-run-map img.leaflet-tile")].map((i) => i.referrerPolicy))]`);
+        assertEqual(policies, ["strict-origin-when-cross-origin"]);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
     name: "elevation chart shows a readout on hover",
     async run({ chrome, pageUrl }) {
       const page = await openView(chrome, pageUrl);

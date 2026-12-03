@@ -34,6 +34,9 @@
     const map = L.map(container, { scrollWheelZoom: false, attributionControl: true });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
+      // rogger.co sends "Referrer-Policy: same-origin", which strips the Referer from tile requests,
+      // and OSM's tile servers answer such browser requests with "Access blocked" (403).
+      referrerPolicy: "strict-origin-when-cross-origin",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
     const latlngs = route.coordinates.map(([lng, lat]) => [lat, lng]);
