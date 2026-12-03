@@ -49,8 +49,8 @@
     "stretching foam rolled lift lifted core drills shoes lap laps marathon xc"
   ).split(" ");
 
-  // Usernames and distances are matched (and skipped) before plain words.
-  const TOKEN_RE = /@[A-Za-z0-9_]+|\+(?:\d+(?:\.\d+)?x)*\d+(?:\.\d+)?[A-Za-z]*|[A-Za-z0-9'’]+/g;
+  // URLs, usernames and distances are matched (and skipped) before plain words.
+  const TOKEN_RE = /https?:\/\/\S+|@[A-Za-z0-9_]+|\+(?:\d+(?:\.\d+)?x)*\d+(?:\.\d+)?[A-Za-z]*|[A-Za-z0-9'’]+/g;
 
   const userWords = new Set(storageGet(USER_DICT_KEY, []));
   const ignoredWords = new Set();   // "Ignore" for the rest of this page view
@@ -95,7 +95,7 @@
     let m;
     while ((m = TOKEN_RE.exec(text))) {
       const tok = m[0];
-      if (tok[0] === "@" || tok[0] === "+") continue;
+      if (tok[0] === "@" || tok[0] === "+" || /^https?:\/\//.test(tok)) continue;
       // Trim surrounding apostrophes/quotes: 'hello' -> hello
       const lead = tok.match(/^['’]*/)[0].length;
       const trail = tok.match(/['’]*$/)[0].length;
@@ -521,6 +521,59 @@
     CM.defineInitHook(attachToEditor);
     addStyles();
   }
+
+  // -------------------------------------------------------- editor bridge
+  //
+  // The Strava UI runs in the extension's isolated world and can't reach rogger's
+  // CodeMirror instance, so it asks this MAIN-world script via window.postMessage:
+  //   {source: "rogger-ext", type: "editor:getText", id}
+  //   {source: "rogger-ext", type: "editor:applyAttachment", id, distanceMi, activityUrl}
+  // Replies: {source: "rogger-ext", type: "editor:result", id, ok, text?, error?}
+
+  const BRIDGE = "rogger-ext";
+  const INSERTED_DISTANCE_RE = /^\+\d+\.\d{2}mi /; // only our own 2-decimal token
+  const STRAVA_LINE_RE = /^https:\/\/www\.strava\.com\/activities\/\d+\s*$/;
+
+  async function waitForEditor(timeoutMs = 5000) {
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+      const el = document.querySelector(".CodeMirror");
+      if (el && el.CodeMirror) return el.CodeMirror;
+      if (Date.now() > end) return null;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+
+  // Insert "+X.XXmi " at the start and the Strava URL as the last line, replacing
+  // whatever a previous attach inserted. Rogger recomputes distance/pace on change.
+  function applyAttachment(cm, distanceMi, activityUrl) {
+    const kept = cm
+      .getValue()
+      .replace(INSERTED_DISTANCE_RE, "")
+      .split("\n")
+      .filter((line) => !STRAVA_LINE_RE.test(line))
+      .join("\n")
+      .replace(/\s+$/, "");
+    const text = `+${distanceMi.toFixed(2)}mi ${kept}\n${activityUrl}`;
+    const last = cm.lastLine();
+    cm.replaceRange(text, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
+  }
+
+  window.addEventListener("message", async (e) => {
+    const msg = e.data;
+    if (e.source !== window || !msg || msg.source !== BRIDGE) return;
+    if (msg.type !== "editor:getText" && msg.type !== "editor:applyAttachment") return;
+    const reply = (fields) => window.postMessage({ source: BRIDGE, type: "editor:result", id: msg.id, ...fields }, "*");
+    const cm = await waitForEditor();
+    if (!cm) return reply({ ok: false, error: "no_editor" });
+    if (msg.type === "editor:getText") return reply({ ok: true, text: cm.getValue() });
+    const distanceMi = Number(msg.distanceMi);
+    if (cm.getOption("readOnly") || !Number.isFinite(distanceMi) || !STRAVA_LINE_RE.test(msg.activityUrl || "")) {
+      return reply({ ok: false, error: "bad_request" });
+    }
+    applyAttachment(cm, distanceMi, msg.activityUrl);
+    reply({ ok: true });
+  });
 
   if (window.CodeMirror) {
     configureCodeMirror(window.CodeMirror);

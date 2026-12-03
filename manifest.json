@@ -1,25 +1,72 @@
 {
   "manifest_version": 3,
   "name": "Rogger Enhancements",
-  "version": "0.4.0",
-  "description": "Quality-of-life improvements for rogger.co, starting with spell check in the workout log editor.",
+  "version": "0.5.0",
+  "description": "Quality-of-life improvements for rogger.co: spell check, plus Strava run maps, splits and elevation on workout logs.",
   "content_scripts": [
     {
-      "matches": ["https://rogger.co/*", "https://www.rogger.co/*"],
-      "js": ["bridge.js"],
+      "matches": [
+        "https://rogger.co/*",
+        "https://www.rogger.co/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
       "run_at": "document_start"
     },
     {
-      "matches": ["https://rogger.co/*", "https://www.rogger.co/*"],
-      "js": ["vendor/typo/typo.js", "spell-engine.js", "content.js"],
+      "matches": [
+        "https://rogger.co/*",
+        "https://www.rogger.co/*"
+      ],
+      "js": [
+        "vendor/typo/typo.js",
+        "spell-engine.js",
+        "content.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://rogger.co/*",
+        "https://www.rogger.co/*"
+      ],
+      "js": [
+        "vendor/leaflet/leaflet.js",
+        "format.js",
+        "elevation-chart.js",
+        "run-panel.js",
+        "strava-ui.js"
+      ],
+      "css": [
+        "vendor/leaflet/leaflet.css",
+        "strava-ui.css"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["vendor/typo/dictionaries/en_US/*", "vendor/symspell/*.txt"],
-      "matches": ["https://rogger.co/*", "https://www.rogger.co/*"]
+      "resources": [
+        "vendor/typo/dictionaries/en_US/*",
+        "vendor/symspell/*.txt"
+      ],
+      "matches": [
+        "https://rogger.co/*",
+        "https://www.rogger.co/*"
+      ]
     }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAusK3pZUDWmsUsqGLWXaeGFBKL1RMa9iWs8+uHu4bfanwh1tU6leSWtjXpM4HUaC7IQdEPPNaGx5I4qIUjaH13DvIWyz1Joti4/7YqnxU1cf9kwK5rb/UlLQDByD0fy0OmECzH31KTWLAO/nfe4jOTyB9rfJoHHA8qnTrciiBsrIWXBcc6d707GWjzpjWumz9D+ce42kZQ3PnA9ztjE0l6/Pwsuf/MKBn+Z0GEEjj/IMQWiFxopVwEd2eGQEXtDs4cScnPVcUPtkXoh78zxDOilEEXP/6aUikGigaqwM3kpHkeeLEylO6ZhzBvszTzauSglJgxvkjvFUlxUIwh0X12wIDAQAB",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:8000/*"
   ]
 }
