@@ -17,7 +17,7 @@ STORE=1 BACKEND_URL=https://rogger-strava.vercel.app scripts/package.sh
 **Name:** rogger++ (from the manifest)
 
 **Summary** (from the manifest description, max 132 characters):
-> Quality-of-life improvements for rogger.co: spell check, plus Strava run maps, splits and elevation on workout logs.
+> Rogger updates
 
 **Description:**
 > rogger++ adds features to rogger.co, the running log.
