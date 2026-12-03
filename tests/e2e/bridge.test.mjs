@@ -162,12 +162,74 @@ export default [
     },
   },
   {
+    name: "typing after clicking below the text goes above the chip",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`ed.setValue("Felt great.")`);
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.ev(`ed.focus(); ed.setCursor(ed.lastLine(), 999)`); // where a click below the text lands
+        await page.ev(`ed.replaceSelection(" Easy.", null, "+input")`);
+        assertEqual(await page.ev("ed.getValue()"), `Felt great. Easy.\n${URL_A}`);
+        await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "typing into a log that is only the chip starts a line above it",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.ev(`ed.focus(); ed.setCursor(0, 999)`);
+        await page.ev(`ed.replaceSelection("E", null, "+input"); ed.replaceSelection("asy", null, "+input")`);
+        assertEqual(await page.ev("ed.getValue()"), `Easy\n${URL_A}`);
+        await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "forward-delete at the end of the text doesn't merge into the chip's line",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`ed.setValue("Felt great.")`);
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.ev(`ed.focus(); ed.setCursor(0, 11); ed.execCommand("delCharAfter")`);
+        assertEqual(await page.ev("ed.getValue()"), `Felt great.\n${URL_A}`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "the chip's remove button takes the run off the log",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("new.html"));
+      try {
+        await page.ev(`ed.setValue("Easy +2mi")`);
+        await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.waitFor(`${BOX} === "7.00"`);
+        await page.click(".CodeMirror .rogger-strava-chip-remove");
+        await page.waitFor(`ed.getValue() === "Easy +2mi"`);
+        await page.waitFor(`${BOX} === "2.00"`);
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
     name: "the chip also replaces the link on read-only view pages",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("view.html", `?readonly=1&text=${encodeURIComponent("Run\n" + URL_A)}`));
       try {
         await page.waitFor(`document.querySelector(".CodeMirror .rogger-strava-chip")`);
         assert(!(await page.ev(`document.querySelector(".CodeMirror-code").textContent.includes("strava.com")`)), "raw URL hidden");
+        assert(!(await page.ev(`!!document.querySelector(".rogger-strava-chip-remove")`)), "no remove button for viewers");
       } finally {
         await page.close();
       }

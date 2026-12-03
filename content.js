@@ -523,7 +523,20 @@
         text-decoration: none !important;
         cursor: pointer;
       }
-      .rogger-strava-chip:hover { background: #ffe0d1; }`;
+      .rogger-strava-chip:hover { background: #ffe0d1; }
+      .rogger-strava-chip-wrap { display: inline-flex; align-items: center; gap: 2px; }
+      .rogger-strava-chip-remove {
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: #8a6f64;
+        font: 15px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        cursor: pointer;
+      }
+      .rogger-strava-chip-remove:hover { background: #ffe0d1; color: #c43c00; }`;
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -636,7 +649,9 @@
   // people without the extension still get a plain link), but a line that is just
   // a Strava link is shown as a small "Strava run" chip.
 
-  function stravaChip(url) {
+  function stravaChip(url, onRemove) {
+    const wrap = document.createElement("span");
+    wrap.className = "rogger-strava-chip-wrap";
     const a = document.createElement("a");
     a.className = "rogger-strava-chip";
     a.href = url;
@@ -644,7 +659,28 @@
     a.rel = "noopener";
     a.textContent = "Strava run ↗";
     a.title = url;
-    return a;
+    wrap.append(a);
+    if (onRemove) {
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "rogger-strava-chip-remove";
+      x.textContent = "×";
+      x.title = "Remove this Strava run from the log";
+      x.setAttribute("aria-label", x.title);
+      x.addEventListener("click", (e) => {
+        e.preventDefault();
+        onRemove();
+      });
+      wrap.append(x);
+    }
+    return wrap;
+  }
+
+  // Delete a whole line, together with the line break that separates it from its neighbour.
+  function removeLine(cm, line) {
+    if (line > 0) cm.replaceRange("", { line: line - 1, ch: cm.getLine(line - 1).length }, { line, ch: cm.getLine(line).length }, "+strava");
+    else if (cm.lineCount() > 1) cm.replaceRange("", { line: 0, ch: 0 }, { line: 1, ch: 0 }, "+strava");
+    else cm.replaceRange("", { line: 0, ch: 0 }, { line: 0, ch: cm.getLine(0).length }, "+strava");
   }
 
   function hideStravaLinks(cm) {
@@ -656,23 +692,63 @@
     const key = wanted.map((w) => `${w.line}:${w.url}`).join("|");
     const marks = (cm.__roggerChips ||= []);
     if (key === cm.__roggerChipKey && marks.every((mk) => mk.find())) return;
+    const editable = !cm.getOption("readOnly");
     cm.operation(() => {
       marks.forEach((mk) => mk.clear());
-      cm.__roggerChips = wanted.map(({ line, url }) =>
-        cm.markText({ line, ch: 0 }, { line, ch: url.length }, {
-          replacedWith: stravaChip(url),
+      cm.__roggerChips = wanted.map(({ line, url }) => {
+        let mark = null;
+        const onRemove = editable ? () => {
+          const at = mark && mark.find();
+          if (at) removeLine(cm, at.from.line);
+        } : null;
+        mark = cm.markText({ line, ch: 0 }, { line, ch: url.length }, {
+          replacedWith: stravaChip(url, onRemove),
           atomic: true,
           handleMouseEvents: false,
           clearWhenEmpty: true,
-        })
-      );
+        });
+        return mark;
+      });
     });
     cm.__roggerChipKey = key;
+  }
+
+  const isChipLine = (cm, line) => line >= 0 && line < cm.lineCount() && STRAVA_LINE_RE.test(cm.getLine(line));
+
+  // The chip's line holds only the link; text typed there would turn it back into a
+  // raw URL. A click below the text lands right after the chip (it's the last line),
+  // so move the cursor to the end of the line above, or open a new line above it.
+  function keepCursorOffChips(cm) {
+    if (cm.getOption("readOnly") || !cm.hasFocus() || cm.somethingSelected()) return;
+    let line = cm.getCursor().line;
+    if (!isChipLine(cm, line)) return;
+    while (isChipLine(cm, line)) line--;
+    if (line >= 0) {
+      cm.setCursor({ line, ch: cm.getLine(line).length });
+    } else {
+      cm.replaceRange("\n", { line: 0, ch: 0 }, undefined, "+strava");
+      cm.setCursor({ line: 0, ch: 0 });
+    }
+  }
+
+  // Refuse a Backspace/Delete that would merge a chip's line with its neighbour
+  // (deleting the whole chip line, e.g. by selecting it, is fine).
+  function guardChipLines(cm, change) {
+    if (change.origin !== "+delete" || change.from.line === change.to.line) return;
+    const before = (a, b) => a.line < b.line || (a.line === b.line && a.ch <= b.ch);
+    for (let line = change.from.line; line <= change.to.line; line++) {
+      if (!isChipLine(cm, line)) continue;
+      const whole = before(change.from, { line, ch: 0 }) && before({ line, ch: cm.getLine(line).length }, change.to);
+      if (!whole) return change.cancel();
+    }
   }
 
   function attachStravaFeatures(cm) {
     cm.on("change", () => hideStravaLinks(cm));
     setTimeout(() => hideStravaLinks(cm), 0); // rogger sets the saved text right after creating the editor
+    cm.on("cursorActivity", () => keepCursorOffChips(cm));
+    cm.on("focus", () => keepCursorOffChips(cm));
+    cm.on("beforeChange", guardChipLines);
     watchDistance(cm);
   }
 
