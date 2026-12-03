@@ -5,6 +5,7 @@ The project has two parts:
 - **Extension** (repo root): shared with teammates as a zip they load unpacked.
 
 Extension ID (fixed by the manifest `key`): **`ppjdnbfjhanfhfgldabmamnnccnonppg`**.
+Chrome Web Store ID (store installs): **`hilcjegklfojdibnnfhlhnmbfphhniad`**. Both are in `ALLOWED_EXTENSION_IDS`.
 The private key behind that ID lives at `~/.config/rogger-enhancements/key.pem`, outside the extension folder (Chrome warns about a key file inside an unpacked extension). Keep it safe and private, and back it up somewhere private: `scripts/make-key.sh` prints the manifest key and ID from it.
 
 ---
