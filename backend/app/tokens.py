@@ -6,9 +6,14 @@ REFRESH_MARGIN_S = 300  # refresh if the token expires within 5 minutes
 
 
 def disconnect_athlete(conn, athlete_id: int) -> None:
-    """Forget an athlete's Strava tokens and log out all their sessions (committed immediately)."""
+    """Forget an athlete's Strava tokens, log out all their sessions and delete their cached
+    raw Strava data (committed immediately). Shared run snapshots stay until the owner uses
+    Stop sharing (DELETE /snapshots/{id})."""
     with conn.cursor() as cur:
         cur.execute("DELETE FROM sessions WHERE athlete_id = %s", (athlete_id,))
+        cur.execute("DELETE FROM streams WHERE activity_id IN (SELECT id FROM activities WHERE athlete_id = %s)", (athlete_id,))
+        cur.execute("DELETE FROM activities WHERE athlete_id = %s", (athlete_id,))
+        cur.execute("DELETE FROM recent_runs WHERE athlete_id = %s", (athlete_id,))
         cur.execute(
             "UPDATE athletes SET access_token = NULL, refresh_token = NULL, expires_at = NULL WHERE id = %s",
             (athlete_id,),

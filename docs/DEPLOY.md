@@ -1,4 +1,4 @@
-# Deploying Rogger Enhancements
+# Deploying rogger++
 
 The project has two parts:
 - **Backend** (`backend/`): Python FastAPI, hosted free on **Vercel**, with a free **Neon** Postgres database.
@@ -59,7 +59,7 @@ At https://www.strava.com/settings/api, set **Authorization Callback Domain** to
 
 ```sh
 BACKEND_URL=https://<your-app>.vercel.app scripts/package.sh
-# -> dist/rogger-enhancements-<version>.zip
+# -> dist/rogger-plus-plus-<version>.zip
 ```
 
 The zip points at the production backend and never includes `key.pem`, tests, the backend or docs.
@@ -67,7 +67,7 @@ The zip points at the production backend and never includes `key.pem`, tests, th
 **Teammates install it like this:**
 1. Unzip it somewhere permanent. Chrome loads the extension from that folder, so don't delete it.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select the `rogger-enhancements` folder.
+3. Click **Load unpacked** and select the `rogger-plus-plus` folder.
 4. Open https://rogger.co/workouts/new and click **Connect Strava** in the bar above the log box.
 
 **To update:** build a new zip, have teammates replace the folder's contents, then click the reload icon on the extension card. Keep the backend URL stable so older installs keep working.
@@ -110,8 +110,14 @@ backend/.venv/bin/pytest -q backend        # backend: 43 tests
 node tests/e2e/run.mjs                     # extension: 56 browser/unit tests
 ```
 
-## 7. Later: unlisted Chrome Web Store listing
+## 7. Unlisted Chrome Web Store listing
 
-1. Pay the one-time $5 Chrome Web Store developer fee and create an item. Choose visibility **Unlisted**.
-2. Build the zip with `scripts/package.sh` and **remove the `"key"` field** from the zipped `manifest.json` (the store manages its own key).
-3. The store assigns a new extension ID. Add it to `ALLOWED_EXTENSION_IDS` (comma-separated, keeping the old ID) and redeploy, so zip users and store users both work during the switch.
+Everything to paste into the store dashboard (description, permission reasons, privacy answers),
+plus the packaging command and the post-upload extension-ID step, is in **`docs/store/LISTING.md`**.
+Privacy policy: https://rogger-strava.vercel.app/privacy (`backend/app/privacy.py`).
+
+In short:
+1. Pay the one-time $5 developer fee at https://chrome.google.com/webstore/devconsole and create a new item.
+2. Upload `dist/rogger-plus-plus-<version>-store.zip` from `STORE=1 BACKEND_URL=... scripts/package.sh` (no `"key"` field; the store assigns its own ID).
+3. Fill in the listing and privacy tabs from `docs/store/LISTING.md`; set visibility to **Unlisted**.
+4. Add the store's extension ID to `ALLOWED_EXTENSION_IDS` (keeping the current one) and redeploy, then submit for review.

@@ -1,4 +1,4 @@
-# Rogger Enhancements: Resume Project Summary
+# rogger++: Resume Project Summary
 
 > **Update (2026-11-26):** implemented on branch `strava-integration`. Storage is **PostgreSQL** (Neon), not SQLite. Tests: 41 backend (pytest) and 26 extension (browser/unit). Your first resume bullet should say "PostgreSQL caching".
 
@@ -10,7 +10,7 @@
 
 ## Project overview
 
-**Rogger Enhancements** is a Chrome extension with a Python backend. It enriches **rogger.co**, an open-source social running-log site (https://github.com/benvcutilli/rogger, not owned by the user), with **Strava activity and Geo data** and **context-aware spell check**, without modifying the site's code.
+**rogger++** is a Chrome extension with a Python backend. It enriches **rogger.co**, an open-source social running-log site (https://github.com/benvcutilli/rogger, not owned by the user), with **Strava activity and Geo data** and **context-aware spell check**, without modifying the site's code.
 
 Architecture:
 - A **Python (FastAPI) backend** handles all Strava interaction: authentication, data fetching, geospatial processing and caching.
@@ -51,7 +51,7 @@ Architecture:
 
 ## Suggested resume entry
 
-**Rogger Enhancements**: Python, FastAPI, pandas, PostgreSQL, JavaScript, Chrome Extensions (MV3), Leaflet, Strava API
+**rogger++**: Python, FastAPI, pandas, PostgreSQL, JavaScript, Chrome Extensions (MV3), Leaflet, Strava API
 
 - Built a Python (FastAPI) backend that ingests Strava activity data through OAuth 2.0 and serves map-ready GeoJSON routes, per-mile splits and elevation profiles to a Chrome extension that enriches a social running-log site.
 - Processed high-resolution GPS and sensor streams with pandas. Decoded and simplified routes with the Ramer–Douglas–Peucker algorithm, cutting map payloads to a few hundred points per activity while preserving shape.

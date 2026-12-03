@@ -21,12 +21,13 @@
 // @usernames and +distances (e.g. "+5mi", "+4x400m") are never touched.
 
 (() => {
-  const LOG = "[Rogger Enhancements]";
+  const LOG = "[rogger++]";
   const ERROR_CLASS = "rogger-spell-error";
   const AUTOCORRECTED_CLASS = "rogger-autocorrected";
   const SCAN_DELAY_MS = 500;       // pause in typing before re-checking
   const LEAVE_WORD_DELAY_MS = 150; // re-check soon after the cursor leaves a word
   const MAX_SUGGESTIONS = 5;
+  // Storage keys keep the extension's old name so saved words and settings survive the rename.
   const USER_DICT_KEY = "rogger-enhancements:dictionary";
   const AUTOCORRECT_KEY = "rogger-enhancements:autocorrect";
   const WORD_END_CHARS = /^[\s.,!?;:)\]}"]$/;
