@@ -22,12 +22,12 @@ export default [
     },
   },
   {
-    name: "applyAttachment on an empty log adds just the Strava line",
+    name: "applyAttachment on an empty log leaves an empty line above the chip to type in",
     async run({ chrome, pageUrl }) {
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
         await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
-        assertEqual(await page.ev("ed.getValue()"), URL_A);
+        assertEqual(await page.ev("ed.getValue()"), `\n${URL_A}`);
         await page.waitFor(`${BOX} === "5.00"`);
       } finally {
         await page.close();
@@ -187,6 +187,7 @@ export default [
       const page = await chrome.newPage(pageUrl("new.html"));
       try {
         await bridge(page, "editor:applyAttachment", { distanceMi: 5, activityUrl: URL_A });
+        await page.ev(`ed.setValue(${JSON.stringify(URL_A)})`); // e.g. the user deleted the empty line
         await page.ev(`ed.focus(); ed.setCursor(0, 999)`);
         await page.ev(`ed.replaceSelection("E", null, "+input"); ed.replaceSelection("asy", null, "+input")`);
         assertEqual(await page.ev("ed.getValue()"), `Easy\n${URL_A}`);

@@ -203,3 +203,15 @@
   cursor: pointer;
 }
 .rogger-strava-chip-remove:hover { background: #ffe0d1; color: #c43c00; }
+
+/* Feed: "N comments" tag, styled like rogger's red .updatedTag beside it. */
+.rogger-comment-tag {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 3px;
+  background-color: #2f6fb5;
+  color: #fdfdfd !important;
+  font-size: 11px;
+  text-decoration: none !important;
+}
+.rogger-comment-tag:hover { background-color: #255b96; }

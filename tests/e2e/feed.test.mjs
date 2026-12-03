@@ -38,10 +38,60 @@ export default [
       const page = await chrome.newPage(pageUrl("feed.html"));
       try {
         await page.waitFor(`document.querySelector("#u1 .rogger-strava-chip")`);
-        await page.ev(`appendUpdate("u3", "Tempo<br>https://www.strava.com/activities/333")`);
+        await page.ev(`appendUpdate("u3", 333, "Tempo<br>https://www.strava.com/activities/333")`);
         await page.waitFor(`document.querySelector("#u3 .rogger-strava-chip")`);
         assertEqual(await chips(page, "u3"), ["https://www.strava.com/activities/333"]);
         assertEqual(await chips(page, "u1"), ["https://www.strava.com/activities/111"], "no duplicate chips");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "posts with comments get a comment-count tag next to the date",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("feed.html"));
+      try {
+        await page.waitFor(`document.querySelector("#u1 .rogger-comment-tag")`);
+        assertEqual(await page.ev(`document.querySelector("#u1 .rogger-comment-tag").textContent`), "2 comments");
+        assert(await page.ev(`document.querySelector("#u1 .rogger-comment-tag").parentElement.classList.contains("workoutStats")`), "inside the stats line");
+        assert(await page.ev(`document.querySelector("#u1 .updatedTag").nextElementSibling.classList.contains("rogger-comment-tag")`), "right after rogger's updated tag");
+        assertEqual(await page.ev(`new URL(document.querySelector("#u1 .rogger-comment-tag").href).pathname + new URL(document.querySelector("#u1 .rogger-comment-tag").href).hash`), "/workouts/111#commentsDiv");
+        await page.waitFor(`__fetches.includes(222)`);
+        await new Promise((r) => setTimeout(r, 100));
+        assertEqual(await page.ev(`document.querySelectorAll("#u2 .rogger-comment-tag").length`), 0, "no tag without comments");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "posts loaded by scrolling get a comment tag, singular for one",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("feed.html"));
+      try {
+        await page.waitFor(`document.querySelector("#u1 .rogger-comment-tag")`);
+        await page.ev(`appendUpdate("u3", 333, "Tempo")`);
+        await page.waitFor(`document.querySelector("#u3 .rogger-comment-tag")`);
+        assertEqual(await page.ev(`document.querySelector("#u3 .rogger-comment-tag").textContent`), "1 comment");
+        assertEqual(await page.ev(`document.querySelector("#u3 .workoutStats").firstElementChild.className`), "rogger-comment-tag", "first in the stats line when there's no updated tag");
+        assertEqual(await page.ev(`__fetches.filter((id) => id === 111).length`), 1, "each workout fetched once");
+      } finally {
+        await page.close();
+      }
+    },
+  },
+  {
+    name: "a workout page that fails to load just gets no comment tag",
+    async run({ chrome, pageUrl }) {
+      const page = await chrome.newPage(pageUrl("feed.html"));
+      try {
+        await page.waitFor(`document.querySelector("#u1 .rogger-comment-tag")`);
+        await page.ev(`appendUpdate("u4", 444, "Gone")`);
+        await page.waitFor(`__fetches.includes(444)`);
+        await new Promise((r) => setTimeout(r, 100));
+        assertEqual(await page.ev(`document.querySelectorAll("#u4 .rogger-comment-tag").length`), 0);
+        assertEqual(page.errors.length, 0, `page errors: ${page.errors}`);
       } finally {
         await page.close();
       }

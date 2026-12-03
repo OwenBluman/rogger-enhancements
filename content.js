@@ -603,8 +603,8 @@
     });
   }
 
-  // Put the run's distance in the miles box and its Strava link as the last line,
-  // replacing whatever a previous attach added.
+  // Put the run's distance in the miles box and its Strava link as the last line
+  // (below an empty line if the log is empty), replacing whatever a previous attach added.
   function applyAttachment(cm, distanceMi, activityUrl) {
     const kept = cm
       .getValue()
@@ -615,7 +615,8 @@
       .replace(/\s+$/, "");
     stravaDistance.set(cm, distanceMi);
     const last = cm.lastLine();
-    cm.replaceRange(kept ? `${kept}\n${activityUrl}` : activityUrl, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
+    // An empty log keeps an empty first line, so there's somewhere to type above the chip.
+    cm.replaceRange(`${kept}\n${activityUrl}`, { line: 0, ch: 0 }, { line: last, ch: cm.getLine(last).length }, "+strava");
     syncDistance(cm);
   }
 
