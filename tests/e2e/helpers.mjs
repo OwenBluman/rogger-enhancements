@@ -27,3 +27,10 @@ export function bridge(page, type, payload = {}) {
 
 export const redWords = (page) =>
   page.ev(`[...document.querySelectorAll(".rogger-spell-error")].map((e) => e.textContent)`);
+
+// The invisible marker a log carries for its attached Strava run (spec, written out
+// independently of strava-ref.js): U+2060, then each decimal digit d of the activity id
+// as two base-4 symbols from [U+200C, U+2061, U+2062, U+2063], then U+2060.
+const SYMBOLS = ["‌", "⁡", "⁢", "⁣"];
+export const stravaMarker = (id) =>
+  "⁠" + [...String(id)].map((d) => SYMBOLS[Number(d) >> 2] + SYMBOLS[Number(d) & 3]).join("") + "⁠";

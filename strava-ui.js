@@ -232,6 +232,9 @@
       const status = await send("strava:status");
       const isOwner = status.ok && status.data.connected && status.data.athleteId === r.data.athlete_id;
       P.renderRunPanel(host, r.data, isOwner ? { onUnshare: (e) => this.unshare(activityId, e.target) } : {});
+      // Editing your own workout: keep the run's distance when you type "+1mi" etc.
+      // (ignored on read-only pages).
+      bridge("editor:setStravaDistance", { distanceMi: r.data.distance_mi });
     },
 
     async unshare(activityId, button) {

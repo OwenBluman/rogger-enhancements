@@ -3,13 +3,14 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app import auth, routes
+from app import auth, privacy, routes
 from app.deps import ApiError
 from app.strava import StravaError, StravaNotFound, StravaRateLimited
 
-app = FastAPI(title="Rogger Strava backend")
+app = FastAPI(title="rogger++ Strava backend")
 app.include_router(auth.router)
 app.include_router(routes.router)
+app.include_router(privacy.router)
 
 
 @app.exception_handler(ApiError)

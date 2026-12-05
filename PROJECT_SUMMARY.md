@@ -1,84 +1,86 @@
-# Rogger Enhancements: Resume Project Summary
+# rogger++: project summary for resume tailoring
 
-> **Update (2026-11-26):** implemented on branch `strava-integration`. Storage is **PostgreSQL** (Neon), not SQLite. Tests: 41 backend (pytest) and 26 extension (browser/unit). Your first resume bullet should say "PostgreSQL caching".
+**For:** an agent updating the user's resume (originally targeting Strava's *Software Engineering Intern, AI/ML Data Products*, Summer 2027).
+**Status (Dec 4, 2026):** built, tested and live. The backend is deployed and the extension has been submitted to the Chrome Web Store as an unlisted listing (in review). Teammates can already use it via a shared zip.
 
-**For:** the agent tailoring the user's resume to Strava's *Software Engineering Intern, AI/ML Data Products* (Summer 2027). **Application deadline:** Nov 27, 2026, 5:00 PM PST.
+## What it is
+**rogger++** is a Chrome extension plus a Python backend that adds features to **rogger.co**, an open-source social running-log site the user doesn't own (https://github.com/benvcutilli/rogger). It changes nothing on rogger's servers; everything runs in the browser and on the user's own backend.
 
-**Framing:** the user will finish everything below before submitting, so it is written as completed work. If any piece is not finished at submission time, adjust or remove the related bullet.
+## What was built
 
----
+**Python backend (FastAPI) on Vercel, with PostgreSQL (Neon)**
+- **Strava OAuth 2.0:**
+  - HMAC-signed, expiring state parameter;
+  - an allowlist of extension IDs;
+  - session tokens stored only as SHA-256 hashes;
+  - automatic access-token refresh with rotation (5-minute safety margin);
+  - when Strava revokes access, the athlete's tokens and cached data are deleted.
+- **Strava API v3 ingestion:** activity lists, activity details and high-resolution streams (GPS `latlng`, altitude, distance, time, heart rate).
+- **Stream processing in Pandas/NumPy:**
+  - per-mile splits, computed by interpolating on elapsed time so pauses are handled;
+  - pace, elevation gain and an elevation profile;
+  - route simplification with Ramer–Douglas–Peucker (at most 500 points);
+  - a 0.1-mile privacy trim at each end of the route;
+  - GeoJSON output.
+- **PostgreSQL caching:**
+  - each activity and its streams are fetched from Strava once;
+  - the recent-runs list is cached for 5 minutes;
+  - plain SQL with versioned migrations, keeping within Strava's rate limits.
+- **REST endpoints** for login, recent runs and shared run "snapshots" (create, read publicly, delete for the owner), plus a privacy-policy page.
 
-## Project overview
+**Chrome extension (Manifest V3, JavaScript)**
+- **One-click attach** of the user's latest Strava run (or one of the last 5) to a new rogger workout. It auto-fills the title, date, duration and distance, and recalculates pace in rogger's format.
+- **Run panel on workout pages:**
+  - an interactive **Leaflet** route map;
+  - stats;
+  - a hoverable SVG **elevation chart**;
+  - a **per-mile splits table**.
 
-**Rogger Enhancements** is a Chrome extension with a Python backend. It enriches **rogger.co**, an open-source social running-log site (https://github.com/benvcutilli/rogger, not owned by the user), with **Strava activity and Geo data** and **context-aware spell check**, without modifying the site's code.
+  Teammates with the extension see it too, without connecting Strava. The owner can "Stop sharing" a run.
+- **Invisible run reference:** the run is stored in the log text as zero-width Unicode characters. People without the extension see clean text; people with it see a "Strava run" chip.
+- **Feed improvements:**
+  - Strava run chips on posts;
+  - comment-count tags, found by fetching workout pages in the background (at most 3 at a time).
+- **Context-aware spell check and autocorrect** in rogger's CodeMirror editor, where native browser spell check fails:
+  - a noisy-channel model with keyboard-aware weighted edit distance;
+  - a unigram/bigram language model with context scoring;
+  - running-specific vocabulary.
 
-Architecture:
-- A **Python (FastAPI) backend** handles all Strava interaction: authentication, data fetching, geospatial processing and caching.
-- It serves display-ready JSON (GeoJSON routes, per-mile splits, elevation profiles) to a lightweight **JavaScript extension**, which renders maps and stats directly on rogger's workout pages.
+  Against a Hunspell (Typo.js) baseline, top-1 suggestion accuracy went from **45% to 97%** (58-typo eval set) and latency fell about **20×**. The weights are hand-tuned; it's a statistical model, not deep learning.
 
-## Components
+**Engineering and delivery**
+- Test-driven throughout:
+  - **45 backend tests** (pytest against a real PostgreSQL database);
+  - **56 extension tests** run in headless Chrome through a custom Chrome DevTools Protocol harness with no dependencies.
+- Debugged real-site issues:
+  - map tiles blocked by rogger's referrer policy;
+  - a Vercel routing change;
+  - a packaging bug.
 
-### 1. Strava data backend (Python)
-- **OAuth 2.0** with Strava: authorization flow, secure storage of the client secret on the server, automatic access-token refresh.
-- **Data ingestion** from Strava API v3: activity lists (`/athlete/activities`), activity details and high-resolution **GPS and sensor streams** (`latlng`, `altitude`, `distance`, `time`, `heartrate`, `velocity_smooth`) via `/activities/{id}/streams`.
-- **Geospatial processing:**
-  - decodes Strava's encoded polylines into **GeoJSON**;
-  - simplifies routes with **Ramer–Douglas–Peucker**, cutting thousands of GPS points to a few hundred while keeping the shape, for fast map rendering.
-- **Derived metrics with pandas:** per-mile splits and pace, an elevation profile (distance vs altitude), elevation gain, and unit conversion (metric → imperial).
-- **Caching in PostgreSQL:** each activity and stream is fetched once. This keeps the backend within Strava's API rate limits and makes repeat views instant. Plain SQL with numbered migrations, no ORM.
-- **REST API (FastAPI)** with clear JSON contracts. One example is `GET /activities?date=YYYY-MM-DD`, which returns route GeoJSON, splits, elevation profile and summary stats.
-- Deployed over HTTPS on Vercel (serverless Python), with a Neon serverless Postgres database, both on free tiers; runs on localhost during development.
+  Each was found, root-caused and fixed with a regression test.
+- **Deployment and release:**
+  - free-tier deployment on Vercel and Neon;
+  - a manifest-driven packaging script;
+  - a one-command release script (tests, version bump, builds);
+  - a Chrome Web Store submission with a written privacy policy and data-use disclosures.
 
-### 2. Chrome extension (JavaScript, Manifest V3)
-- **Route maps on workout logs:** shows the day's Strava route on an interactive **Leaflet** map, with OpenStreetMap-based tiles, inside rogger's log page.
-- **Stats panel:** distance, moving time, pace, elevation gain, average heart rate, a per-mile splits table and an elevation chart.
-- **Auto-fill:** pre-fills distance and time in rogger's new-workout form from the matching Strava activity.
-- **Clean separation of concerns:** a background service worker talks to the Python API (avoiding cross-origin issues), and content scripts render the UI on the page.
+## Tech
+Python, FastAPI, Pandas, NumPy, PostgreSQL (psycopg), httpx, JavaScript, Chrome Extensions (MV3), Leaflet, CodeMirror, OAuth 2.0, Strava API v3, Vercel, Neon, pytest, Chrome DevTools Protocol.
 
-### 3. Context-aware spell check and autocorrect (JavaScript)
-- **The problem:** native browser spell check fails in rogger's CodeMirror editor, which re-renders on every keystroke. Root-caused through DOM inspection and automated Chrome DevTools Protocol tests.
-- **The model:** a custom **noisy-channel spelling model**:
-  - keyboard-aware weighted edit distance;
-  - a unigram and bigram language model with PMI context scoring;
-  - domain adaptation for running vocabulary.
-- **Behavior:** iMessage-style autocorrect with undo, and a right-click suggestions menu. `@usernames` and `+distances` are never touched.
-- **Results against a Hunspell (Typo.js) baseline:**
-  - top-1 suggestion accuracy rose from **45% to 97%**;
-  - top-3 accuracy reached **100%**;
-  - latency is about **20× lower** (220 ms → 10 ms per word);
-  - autocorrect made **zero false corrections** on the evaluation and slang sets.
-- Caveat for interviews: the weights are hand-tuned and the eval set is small (58 typos). Describe it as a statistical model, not deep learning.
-
-## Suggested resume entry
-
-**Rogger Enhancements**: Python, FastAPI, pandas, PostgreSQL, JavaScript, Chrome Extensions (MV3), Leaflet, Strava API
-
-- Built a Python (FastAPI) backend that ingests Strava activity data through OAuth 2.0 and serves map-ready GeoJSON routes, per-mile splits and elevation profiles to a Chrome extension that enriches a social running-log site.
-- Processed high-resolution GPS and sensor streams with pandas. Decoded and simplified routes with the Ramer–Douglas–Peucker algorithm, cutting map payloads to a few hundred points per activity while preserving shape.
-- Designed a PostgreSQL caching layer and token-refresh flow to keep within Strava API rate limits, making repeat activity loads instant.
-- Rendered interactive route maps and stats on workout pages with Leaflet, and auto-filled workout forms from matched Strava activities.
-- Developed a context-aware spell check and autocorrect model (noisy-channel, bigram language model). It raised top-1 suggestion accuracy from 45% to 97% over a Hunspell baseline and cut latency about 20×.
-
-*(Pick 3–4 bullets depending on space. The first two are the strongest match for the Data Products role.)*
-
-**Optional add-on if the user also completes it:** a pandas/SQL analysis of their own activity history (mileage trends, pace vs heart rate, pace vs elevation), presented in a Jupyter notebook. It would directly match "Python, SQL, exploratory data analysis of fitness and Geo data."
-
-## Mapping to the posting
-
-| Posting asks for | Evidence |
-|---|---|
-| Python, pandas, NumPy | Strava backend; stream processing and split computation in pandas |
-| SQL | PostgreSQL caching layer, schema migrations and queries |
-| Exploring fitness and Geo data | GPS, elevation, pace and heart-rate streams; GeoJSON; route simplification |
-| Data products: reliable, reusable, enriched datasets | Raw Strava data turned into clean, cached, display-ready JSON through a defined API |
-| Server engineering | FastAPI REST API, OAuth 2.0, rate-limit-aware design, HTTPS deployment |
-| Evaluation against baselines | Spell-check model vs Hunspell baseline (45% → 97% top-1) |
-| Breaking problems into steps; clear communication | Staged architecture (auth → ingest → process → serve → render); documented design and results |
-| Curiosity about improving the athlete experience | The whole project improves a running community's product with Strava data |
-
-**Not covered by this project:** PyTorch/TensorFlow, scikit-learn, supervised learning with train/validation splits, and embeddings (a posting bonus). Draw evidence for these from the user's coursework or other projects.
+## Suggested resume bullets
+- Engineered a Python (FastAPI) REST backend with OAuth 2.0 token refresh and PostgreSQL caching to ingest Strava API v3 activities and process high-resolution GPS, altitude, pace and heart-rate streams in Pandas into GeoJSON routes, per-mile splits and elevation profiles.
+- Developed a Chrome MV3 extension for the running-log platform rogger.co that auto-fills workout logs and renders interactive route maps, per-mile split tables and elevation charts, adopted by **[N]** teammates and alumni.
+- Built a context-aware spell checker (noisy-channel model with bigram language model) for the site's editor, raising top-1 suggestion accuracy from 45% to 97% over a Hunspell baseline with about 20× lower latency.
+- Shipped with test-driven development (100+ automated tests, including headless-Chrome end-to-end tests), serverless deployment on Vercel/Neon and a Chrome Web Store release.
 
 ## Notes for the resume agent
-- **Interview readiness:** the project was built with an AI coding assistant (Claude Code), with the user directing the design and testing. The user should be ready to explain every design decision: why a backend is needed for OAuth, why GeoJSON, why simplify routes, how the caching works.
-- **Strava API terms:** each athlete sees only their own data. This keeps the project within Strava's API agreement, which restricts showing one athlete's data to others. This is worth mentioning in an interview for a data role.
-- **Please confirm with the user:** their school (Haverford is inferred from the browser profile) and expected graduation date. The posting requires May 2027, Dec 2027 or May 2028.
+- **Adoption number:** the user's goal is 30+ teammates and alumni, but the extension is just launching. Ask the user for the real install count, which the Chrome Web Store dashboard shows, before using a number.
+- **Storage is PostgreSQL, not SQLite.** Older drafts of the bullets said SQLite.
+- **Data sharing:** runs a user attaches are visible to teammates using the extension. Earlier notes saying "each athlete sees only their own data" are wrong.
+- **Built with an AI coding assistant** (Claude Code), with the user directing the design, testing on the live site and deploying. The user should be ready to explain the key decisions:
+  - why a backend is needed (keeping OAuth secrets off the client);
+  - caching and rate limits;
+  - route simplification;
+  - the invisible marker.
+- **Not covered by this project:** PyTorch/TensorFlow, scikit-learn, supervised learning or embeddings. Take evidence for those from other work.
+- **Confirm with the user:** their school (Haverford is inferred from the run location and browser profile) and graduation date.

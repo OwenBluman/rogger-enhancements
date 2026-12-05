@@ -87,3 +87,25 @@ def test_401_from_api_raises_auth_error(client, fake):
 
 def test_missing_streams_returns_none(conn, client, fake):
     assert client.get_streams("tok", 424242) is None
+
+
+def test_disconnect_deletes_cached_strava_data_but_keeps_shared_snapshots(conn):
+    add_athlete(conn, NOW + 3600)
+    with conn.cursor() as cur:
+        for athlete, activity in [(111, 9001), (222, 9002)]:
+            cur.execute("INSERT INTO activities (id, athlete_id, detail_json, fetched_at) VALUES (%s, %s, '{}', %s)", (activity, athlete, NOW))
+            cur.execute("INSERT INTO streams (activity_id, streams_json, fetched_at) VALUES (%s, '{}', %s)", (activity, NOW))
+            cur.execute("INSERT INTO recent_runs (athlete_id, runs_json, fetched_at) VALUES (%s, '[]', %s)", (athlete, NOW))
+            cur.execute("INSERT INTO snapshots (activity_id, athlete_id, snapshot_json, created_at) VALUES (%s, %s, '{}', %s)", (activity, athlete, NOW))
+    conn.commit()
+    tokens.disconnect_athlete(conn, 111)
+    conn.rollback()  # deletion must already be committed
+    with conn.cursor() as cur:
+        def ids(sql):
+            cur.execute(sql)
+            return sorted(r["id"] for r in cur.fetchall())
+        assert ids("SELECT id FROM activities") == [9002]
+        assert ids("SELECT activity_id AS id FROM streams") == [9002]
+        assert ids("SELECT athlete_id AS id FROM recent_runs") == [222]
+        # Shared runs stay up until their owner uses Stop sharing.
+        assert ids("SELECT activity_id AS id FROM snapshots") == [9001, 9002]

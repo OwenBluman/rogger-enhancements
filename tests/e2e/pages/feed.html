@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Mock of rogger's home feed (homepage/updates.html): each log is {{ workout.entry|linebreaksbr }}. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>mock rogger: feed</title>
+  <link rel="stylesheet" href="../../../strava-ui.css">
+  <script>
+    // Stand-in for fetching /workouts/<id>: rogger lists a workout's comments only on
+    // that page, as .comment elements inside #commentsHolder.
+    window.__commentCounts = { 111: 2, 222: 0, 333: 1 };
+    window.__fetches = [];
+    window.fetch = async (url) => {
+      const id = Number(new URL(url, location.href).pathname.match(/(\d+)$/)?.[1]);
+      window.__fetches.push(id);
+      if (!(id in window.__commentCounts)) return new Response("not found", { status: 404 });
+      const comments = '<div class="comment"><div class="commentContent">nice</div></div>'.repeat(window.__commentCounts[id]);
+      return new Response(`<html><body><div id="commentsDiv"><h2>Comments</h2><div id="commentsHolder">${comments}</div></div></body></html>`);
+    };
+  </script>
+</head>
+<body>
+  <div id="updatesDiv">
+    <div class="update" id="u1">
+      <div class="updateHeader">
+        <div class="workoutTitle"><a href="/workouts/111" class="workoutLink">Trails</a></div>
+        <div class="workoutStats">
+          <div class="updatedTag">updated</div>
+          2026-12-03 • 5.12 miles
+        </div>
+      </div>
+      <div class="workoutSummary">
+    Legs felt good.<br>https://www.strava.com/activities/111
+  </div>
+    </div>
+    <div class="update" id="u2">
+      <div class="updateHeader">
+        <div class="workoutTitle"><a href="/workouts/222" class="workoutLink">Easy</a></div>
+        <div class="workoutStats">
+          2026-12-02 • 4.00 miles
+        </div>
+      </div>
+      <div class="workoutSummary">
+    see https://www.strava.com/activities/222 for the route<br>nice
+  </div>
+    </div>
+  </div>
+  <script>
+    // What rogger's infinite scroll does: append more rendered updates.
+    window.appendUpdate = (id, workoutId, html) => {
+      document.getElementById("updatesDiv").insertAdjacentHTML("beforeend",
+        `<div class="update" id="${id}"><div class="updateHeader"><div class="workoutTitle"><a href="/workouts/${workoutId}" class="workoutLink">More</a></div>` +
+        `<div class="workoutStats">2026-12-01 • 3.00 miles</div></div><div class="workoutSummary">\n    ${html}\n  </div></div>`);
+    };
+  </script>
+  <script src="../../../strava-ref.js"></script>
+  <script src="../../../feed.js"></script>
+</body>
+</html>
